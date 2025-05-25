@@ -68,6 +68,9 @@ const Navbar = () => {
               <Link to="/jobs" className="text-gray-700 hover:text-racing-red px-3 py-2 text-sm font-medium">
                 Engineering Jobs
               </Link>
+              <Link to="/assistant" className="text-gray-700 hover:text-racing-red px-3 py-2 text-sm font-medium">
+                AI Assistant
+              </Link>
               <Link to="/about" className="text-gray-700 hover:text-racing-red px-3 py-2 text-sm font-medium">
                 About
               </Link>
@@ -150,6 +153,13 @@ const Navbar = () => {
               onClick={() => setMobileMenuOpen(false)}
             >
               Engineering Jobs
+            </Link>
+            <Link
+              to="/assistant"
+              className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              AI Assistant
             </Link>
             <Link
               to="/about"

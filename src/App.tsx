@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -32,6 +31,7 @@ import PostJob from "./pages/PostJob";
 import PostManagementService from "./pages/PostManagementService";
 import About from "./pages/About";
 import Profile from "./pages/Profile";
+import Assistant from "./pages/Assistant";
 import { ReactNode } from "react";
 
 const queryClient = new QueryClient();
@@ -67,6 +67,7 @@ const AppRoutes = () => (
     <Route path="/" element={<Index />} />
     <Route path="/login" element={<Login />} />
     <Route path="/register" element={<Register />} />
+    <Route path="/assistant" element={<Assistant />} />
     <Route path="/profile" element={
       <ProtectedRoute>
         <Profile />
