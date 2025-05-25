@@ -7,11 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { useAuth } from "@/context/AuthContext";
 
 const PostManagementService = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   
   const [title, setTitle] = useState("");
@@ -24,10 +22,9 @@ const PostManagementService = () => {
     e.preventDefault();
     setIsLoading(true);
     
-    // Currently just simulating submission
-    // This will be implemented once the database is ready
+    // Since we removed auth, just show demo message
     setTimeout(() => {
-      toast.success("Service posted successfully!");
+      toast.success("Demo: Service would be posted successfully! (Authentication disabled)");
       setIsLoading(false);
       navigate("/dashboard/management/services");
     }, 1000);
@@ -46,6 +43,7 @@ const PostManagementService = () => {
       <Card>
         <CardHeader>
           <CardTitle className="text-2xl font-display">Post Management Service</CardTitle>
+          <p className="text-gray-600">Demo mode - authentication disabled</p>
         </CardHeader>
 
         <form onSubmit={handleSubmit}>
@@ -127,7 +125,7 @@ Media Relations"
               className="bg-racing-blue hover:bg-racing-blue/90"
               disabled={isLoading}
             >
-              {isLoading ? "Posting..." : "Post Service"}
+              {isLoading ? "Posting..." : "Post Service (Demo)"}
             </Button>
           </CardFooter>
         </form>

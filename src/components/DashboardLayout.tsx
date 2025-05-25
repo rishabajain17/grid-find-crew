@@ -1,8 +1,8 @@
+
 import { ReactNode, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { useAuth } from "@/context/AuthContext";
 
 interface SidebarLinkProps {
   to: string;
@@ -28,7 +28,7 @@ const SidebarLink = ({ to, children, isActive }: SidebarLinkProps) => {
 interface DashboardLayoutProps {
   children: ReactNode;
   title: string;
-  subtitle?: string; // Make subtitle optional
+  subtitle?: string;
   userType: "team" | "driver" | "engineer" | "management";
 }
 
@@ -36,7 +36,6 @@ const DashboardLayout = ({ children, title, subtitle, userType }: DashboardLayou
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
-  const { signOut, user } = useAuth();
 
   const isActive = (path: string) => {
     return location.pathname === path;
@@ -184,8 +183,7 @@ const DashboardLayout = ({ children, title, subtitle, userType }: DashboardLayou
     }
   };
 
-  const handleLogout = async () => {
-    await signOut();
+  const handleLogout = () => {
     navigate("/");
   };
 
@@ -253,7 +251,7 @@ const DashboardLayout = ({ children, title, subtitle, userType }: DashboardLayou
                   className="w-full text-gray-700"
                   onClick={handleLogout}
                 >
-                  Log Out
+                  Go to Home
                 </Button>
               </>
             ) : (
@@ -305,7 +303,7 @@ const DashboardLayout = ({ children, title, subtitle, userType }: DashboardLayou
                 </svg>
               </button>
               <div className="h-8 w-8 rounded-full bg-gray-200 flex items-center justify-center">
-                <span className="font-medium text-sm">{user?.email?.charAt(0).toUpperCase() || 'U'}</span>
+                <span className="font-medium text-sm">G</span>
               </div>
             </div>
           </div>

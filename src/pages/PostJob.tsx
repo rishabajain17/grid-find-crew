@@ -8,13 +8,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
 import DashboardLayout from "@/components/DashboardLayout";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 
 const PostJob = () => {
   const navigate = useNavigate();
-  const { user, userType } = useAuth();
   const [formData, setFormData] = useState({
     roleTitle: "",
     description: "",
@@ -28,20 +25,6 @@ const PostJob = () => {
     paymentTerm: "annual", // "annual", "per-day", "per-weekend", "per-event"
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Redirect if not logged in or not a team
-  useEffect(() => {
-    if (!user) {
-      toast.error("You must be logged in to post a job");
-      navigate("/login", { state: { from: "/post-job" } });
-      return;
-    }
-
-    if (userType !== "team") {
-      toast.error("Only team accounts can post jobs");
-      navigate("/dashboard/team");
-    }
-  }, [user, userType, navigate]);
 
   const handleChange =
     (field: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -100,44 +83,9 @@ const PostJob = () => {
       return;
     }
 
-    try {
-      // Prepare skills array
-      const skills = formData.requirements
-        .split('\n')
-        .filter(item => item.trim() !== '')
-        .map(item => item.trim());
-
-      // Save to Supabase
-      const { data, error } = await supabase
-        .from('jobs')
-        .insert({
-          team_id: user?.id,
-          title: formData.roleTitle,
-          description: formData.description,
-          skills: skills,
-          location: formData.location,
-          date_start: new Date(formData.startDate).toISOString(),
-          date_end: formData.endDate ? new Date(formData.endDate).toISOString() : null,
-          pay_rate: parseFloat(formData.payRate),
-          payment_term: formData.paymentTerm,
-          status: 'open'
-        })
-        .select();
-
-      if (error) {
-        console.error("Error posting job:", error);
-        toast.error("Failed to post job: " + error.message);
-        setIsSubmitting(false);
-        return;
-      }
-
-      toast.success("Job posted successfully!");
-      navigate("/dashboard/team");
-    } catch (error: any) {
-      console.error("Error posting job:", error);
-      toast.error("Failed to post job. Please try again.");
-      setIsSubmitting(false);
-    }
+    // Since we removed auth, just show demo message
+    toast.success("Demo: Job would be posted successfully! (Authentication disabled)");
+    navigate("/dashboard/team");
   };
 
   return (
@@ -146,7 +94,7 @@ const PostJob = () => {
         <div className="mb-6">
           <h2 className="text-2xl font-display font-bold mb-2">Post a New Engineering Job</h2>
           <p className="text-gray-600">
-            Fill in the details below to create a new job listing.
+            Fill in the details below to create a new job listing. (Demo mode - authentication disabled)
           </p>
         </div>
 
@@ -305,7 +253,7 @@ const PostJob = () => {
                 className="bg-racing-blue hover:bg-racing-blue/90"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Posting..." : "Post Job"}
+                {isSubmitting ? "Posting..." : "Post Job (Demo)"}
               </Button>
             </div>
           </form>

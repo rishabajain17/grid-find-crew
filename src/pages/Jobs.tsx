@@ -14,7 +14,6 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@/context/AuthContext";
 
 type JobData = {
   id: string;
@@ -37,7 +36,6 @@ const Jobs = () => {
   const [locationFilter, setLocationFilter] = useState<string | null>(null);
   const [showFullTimeOnly, setShowFullTimeOnly] = useState(false);
   const [showContractOnly, setShowContractOnly] = useState(false);
-  const { user, userType } = useAuth();
 
   // Fetch jobs from Supabase
   const { data: jobs = [], isLoading } = useQuery({
@@ -124,32 +122,11 @@ const Jobs = () => {
   )];
 
   const handlePostJob = () => {
-    if (!user) {
-      toast.error('Please sign in to post a job');
-      navigate('/login', { state: { from: '/post-job' } });
-      return;
-    }
-    
-    if (userType !== 'team') {
-      toast.error('Only team accounts can post jobs');
-      return;
-    }
-    
+    toast.success('Demo: Redirecting to post job page (Authentication disabled)');
     navigate('/post-job');
   };
 
   const handleApplyJob = (jobId: string) => {
-    if (!user) {
-      toast.error('Please sign in to apply for this job');
-      navigate('/login', { state: { from: `/jobs/${jobId}` } });
-      return;
-    }
-    
-    if (userType !== 'engineer') {
-      toast.error('Only engineer accounts can apply for jobs');
-      return;
-    }
-    
     navigate(`/jobs/${jobId}`);
   };
 
@@ -165,7 +142,7 @@ const Jobs = () => {
               onClick={handlePostJob}
               className="bg-racing-blue hover:bg-racing-blue/90"
             >
-              {userType === 'team' ? 'Post a Job' : 'Sign In to Post Jobs'}
+              Post a Job (Demo)
             </Button>
           </div>
 
@@ -272,7 +249,7 @@ const Jobs = () => {
                     isFullTime={job.payment_term === 'annual'}
                     status={job.status}
                     onApply={() => handleApplyJob(job.id)}
-                    requiresAuth={true}
+                    requiresAuth={false}
                   />
                 ))
               ) : (

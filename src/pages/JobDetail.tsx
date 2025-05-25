@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,6 @@ import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -35,28 +35,11 @@ const JobDetail = () => {
   const { id } = useParams<{ id: string }>();
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { user, userType } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // Check if user has already applied
-  const { data: existingApplication, isLoading: isCheckingApplication } = useQuery({
-    queryKey: ['application', id, user?.id],
-    queryFn: async () => {
-      if (!user) return null;
-      
-      const { data } = await supabase
-        .from('applications')
-        .select('*')
-        .eq('listing_id', id)
-        .eq('listing_type', 'job')
-        .eq('applicant_id', user.id)
-        .maybeSingle();
-        
-      return data;
-    },
-    enabled: !!user && !!id
-  });
+  // Since we removed auth, we'll simulate no existing application
+  const existingApplication = null;
 
   // Fetch job details
   const { data: job, isLoading } = useQuery({
@@ -106,36 +89,6 @@ const JobDetail = () => {
     retry: 1
   });
 
-  // Submit application mutation
-  const submitApplication = useMutation({
-    mutationFn: async () => {
-      if (!user) throw new Error('You must be logged in to apply');
-      if (!id) throw new Error('Job ID is required');
-      
-      const { data, error } = await supabase
-        .from('applications')
-        .insert({
-          listing_id: id,
-          listing_type: 'job',
-          applicant_id: user.id,
-          message: message,
-          status: 'pending'
-        })
-        .select();
-        
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => {
-      setMessage('');
-      toast.success('Application submitted successfully!');
-      queryClient.invalidateQueries({ queryKey: ['application', id, user?.id] });
-    },
-    onError: (error: any) => {
-      toast.error(`Failed to submit application: ${error.message}`);
-    }
-  });
-
   const formatDate = (dateString: string) => {
     if (!dateString) return '';
     const date = new Date(dateString);
@@ -149,29 +102,14 @@ const JobDetail = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!user) {
-      toast.error('Please sign in to apply for this job');
-      navigate('/login', { state: { from: `/jobs/${id}` } });
-      return;
-    }
-    
-    if (userType !== 'engineer') {
-      toast.error('Only engineer accounts can apply for jobs');
-      return;
-    }
-    
     if (!message.trim()) {
       toast.error('Please include a cover letter with your application');
       return;
     }
     
-    setIsSubmitting(true);
-    try {
-      await submitApplication.mutateAsync();
-      setIsSubmitting(false);
-    } catch (error) {
-      setIsSubmitting(false);
-    }
+    // Since we removed auth, just show a demo message
+    toast.success('Demo: Application would be submitted! (Authentication disabled)');
+    setMessage('');
   };
 
   if (isLoading) {
@@ -211,7 +149,6 @@ const JobDetail = () => {
   }
 
   const hasApplied = !!existingApplication;
-
   const jobSkillsText = Array.isArray(job?.skills) ? job.skills.join('\n') : '';
 
   return (
@@ -340,62 +277,37 @@ const JobDetail = () => {
                 <div className="bg-racing-navy/5 p-6 rounded-xl">
                   <h2 className="text-xl font-display font-semibold mb-4">Apply for this Position</h2>
                   
-                  {hasApplied ? (
-                    <div className="text-center py-6">
-                      <div className="bg-green-50 text-green-700 p-4 rounded-md mb-4">
-                        <h3 className="font-semibold mb-1">You have already applied for this position</h3>
-                        <p>The team will contact you if they're interested in your application.</p>
-                      </div>
-                      <Button
-                        variant="outline"
-                        onClick={() => navigate('/dashboard/engineer')}
-                      >
-                        View Your Applications
-                      </Button>
+                  <div className="bg-amber-50 text-amber-700 p-4 rounded-md mb-4">
+                    <h3 className="font-semibold mb-1">Demo Mode</h3>
+                    <p>Authentication has been disabled. You can test the application form below.</p>
+                  </div>
+                  
+                  <form onSubmit={handleSubmit}>
+                    <div className="mb-4">
+                      <label htmlFor="message" className="block mb-2 text-sm font-medium">
+                        Cover Letter
+                      </label>
+                      <Textarea
+                        id="message"
+                        placeholder="Introduce yourself and explain why you're interested in this position. Include relevant experience and qualifications."
+                        rows={5}
+                        value={message}
+                        onChange={(e) => setMessage(e.target.value)}
+                        required
+                        className="w-full"
+                      />
                     </div>
-                  ) : !user ? (
-                    <div className="text-center py-6">
-                      <p className="mb-4 text-gray-600">You must be logged in to apply for this position</p>
+                    
+                    <div className="flex justify-end">
                       <Button
-                        onClick={() => navigate('/login', { state: { from: `/jobs/${id}` } })}
+                        type="submit"
                         className="bg-racing-blue hover:bg-racing-blue/90"
+                        disabled={isSubmitting}
                       >
-                        Sign In to Apply
+                        {isSubmitting ? "Submitting..." : "Submit Application (Demo)"}
                       </Button>
                     </div>
-                  ) : userType !== 'engineer' ? (
-                    <div className="bg-amber-50 text-amber-700 p-4 rounded-md">
-                      <h3 className="font-semibold mb-1">Only engineering accounts can apply for jobs</h3>
-                      <p>If you're an engineer, please create an engineer account to apply.</p>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleSubmit}>
-                      <div className="mb-4">
-                        <label htmlFor="message" className="block mb-2 text-sm font-medium">
-                          Cover Letter
-                        </label>
-                        <Textarea
-                          id="message"
-                          placeholder="Introduce yourself and explain why you're interested in this position. Include relevant experience and qualifications."
-                          rows={5}
-                          value={message}
-                          onChange={(e) => setMessage(e.target.value)}
-                          required
-                          className="w-full"
-                        />
-                      </div>
-                      
-                      <div className="flex justify-end">
-                        <Button
-                          type="submit"
-                          className="bg-racing-blue hover:bg-racing-blue/90"
-                          disabled={isSubmitting}
-                        >
-                          {isSubmitting ? "Submitting..." : "Submit Application"}
-                        </Button>
-                      </div>
-                    </form>
-                  )}
+                  </form>
                 </div>
               </div>
             </div>

@@ -12,7 +12,6 @@ import { Calendar } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client"; 
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { useAuth } from "@/context/AuthContext";
 
 type SeatData = {
   id: string;
@@ -30,7 +29,6 @@ type SeatData = {
 
 const Seats = () => {
   const navigate = useNavigate();
-  const { user, userType } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [locationFilter, setLocationFilter] = useState<string | null>(null);
@@ -116,17 +114,7 @@ const Seats = () => {
   )];
 
   const handlePostSeat = () => {
-    if (!user) {
-      toast.error('Please sign in to post a seat');
-      navigate('/login', { state: { from: '/post-seat' } });
-      return;
-    }
-    
-    if (userType !== 'team') {
-      toast.error('Only team accounts can post seats');
-      return;
-    }
-    
+    toast.success('Demo: Redirecting to post seat page (Authentication disabled)');
     navigate('/post-seat');
   };
 
@@ -141,7 +129,7 @@ const Seats = () => {
               onClick={handlePostSeat}
               className="bg-racing-red hover:bg-racing-red/90"
             >
-              {userType === 'team' ? 'Post a Seat' : 'Sign In to Post Seats'}
+              Post a Seat (Demo)
             </Button>
           </div>
 
