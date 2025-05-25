@@ -1,13 +1,11 @@
+
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
 import TeamDashboard from "./pages/dashboard/TeamDashboard";
 import DriverDashboard from "./pages/dashboard/DriverDashboard";
 import EngineerDashboard from "./pages/dashboard/EngineerDashboard";
@@ -30,127 +28,33 @@ import PostSeat from "./pages/PostSeat";
 import PostJob from "./pages/PostJob";
 import PostManagementService from "./pages/PostManagementService";
 import About from "./pages/About";
-import Profile from "./pages/Profile";
 import Assistant from "./pages/Assistant";
-import { ReactNode } from "react";
 
 const queryClient = new QueryClient();
-
-// Protected route component
-const ProtectedRoute = ({ 
-  children, 
-  allowedUserTypes = null 
-}: { 
-  children: ReactNode, 
-  allowedUserTypes?: string[] | null 
-}) => {
-  const { user, isLoading, userType } = useAuth();
-
-  if (isLoading) {
-    return <div className="flex justify-center items-center h-screen">Loading...</div>;
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (allowedUserTypes && !allowedUserTypes.includes(userType || '')) {
-    // Redirect based on user type
-    return <Navigate to="/profile" replace />;
-  }
-
-  return <>{children}</>;
-};
 
 const AppRoutes = () => (
   <Routes>
     <Route path="/" element={<Index />} />
-    <Route path="/login" element={<Login />} />
-    <Route path="/register" element={<Register />} />
     <Route path="/assistant" element={<Assistant />} />
-    <Route path="/profile" element={
-      <ProtectedRoute>
-        <Profile />
-      </ProtectedRoute>
-    } />
     
-    {/* Team routes */}
-    <Route path="/dashboard/team" element={
-      <ProtectedRoute allowedUserTypes={['team', 'admin']}>
-        <TeamDashboard />
-      </ProtectedRoute>
-    } />
-    <Route path="/dashboard/team/applications" element={
-      <ProtectedRoute allowedUserTypes={['team', 'admin']}>
-        <TeamApplications />
-      </ProtectedRoute>
-    } />
-    <Route path="/dashboard/team/messages" element={
-      <ProtectedRoute allowedUserTypes={['team', 'admin']}>
-        <TeamMessages />
-      </ProtectedRoute>
-    } />
+    {/* Dashboard routes - now public */}
+    <Route path="/dashboard/team" element={<TeamDashboard />} />
+    <Route path="/dashboard/team/applications" element={<TeamApplications />} />
+    <Route path="/dashboard/team/messages" element={<TeamMessages />} />
     
-    {/* Driver routes */}
-    <Route path="/dashboard/driver" element={
-      <ProtectedRoute allowedUserTypes={['driver', 'admin']}>
-        <DriverDashboard />
-      </ProtectedRoute>
-    } />
-    <Route path="/dashboard/driver/applications" element={
-      <ProtectedRoute allowedUserTypes={['driver', 'admin']}>
-        <DriverApplications />
-      </ProtectedRoute>
-    } />
-    <Route path="/dashboard/driver/saved" element={
-      <ProtectedRoute allowedUserTypes={['driver', 'admin']}>
-        <DriverSaved />
-      </ProtectedRoute>
-    } />
-    <Route path="/dashboard/driver/messages" element={
-      <ProtectedRoute allowedUserTypes={['driver', 'admin']}>
-        <DriverMessages />
-      </ProtectedRoute>
-    } />
+    <Route path="/dashboard/driver" element={<DriverDashboard />} />
+    <Route path="/dashboard/driver/applications" element={<DriverApplications />} />
+    <Route path="/dashboard/driver/saved" element={<DriverSaved />} />
+    <Route path="/dashboard/driver/messages" element={<DriverMessages />} />
     
-    {/* Engineer routes */}
-    <Route path="/dashboard/engineer" element={
-      <ProtectedRoute allowedUserTypes={['engineer', 'admin']}>
-        <EngineerDashboard />
-      </ProtectedRoute>
-    } />
-    <Route path="/dashboard/engineer/applications" element={
-      <ProtectedRoute allowedUserTypes={['engineer', 'admin']}>
-        <EngineerApplications />
-      </ProtectedRoute>
-    } />
-    <Route path="/dashboard/engineer/saved" element={
-      <ProtectedRoute allowedUserTypes={['engineer', 'admin']}>
-        <EngineerSaved />
-      </ProtectedRoute>
-    } />
-    <Route path="/dashboard/engineer/messages" element={
-      <ProtectedRoute allowedUserTypes={['engineer', 'admin']}>
-        <EngineerMessages />
-      </ProtectedRoute>
-    } />
+    <Route path="/dashboard/engineer" element={<EngineerDashboard />} />
+    <Route path="/dashboard/engineer/applications" element={<EngineerApplications />} />
+    <Route path="/dashboard/engineer/saved" element={<EngineerSaved />} />
+    <Route path="/dashboard/engineer/messages" element={<EngineerMessages />} />
     
-    {/* Management routes */}
-    <Route path="/dashboard/management" element={
-      <ProtectedRoute allowedUserTypes={['management', 'admin']}>
-        <ManagementDashboard />
-      </ProtectedRoute>
-    } />
-    <Route path="/dashboard/management/services" element={
-      <ProtectedRoute allowedUserTypes={['management', 'admin']}>
-        <ManagementServices />
-      </ProtectedRoute>
-    } />
-    <Route path="/dashboard/management/messages" element={
-      <ProtectedRoute allowedUserTypes={['management', 'admin']}>
-        <ManagementMessages />
-      </ProtectedRoute>
-    } />
+    <Route path="/dashboard/management" element={<ManagementDashboard />} />
+    <Route path="/dashboard/management/services" element={<ManagementServices />} />
+    <Route path="/dashboard/management/messages" element={<ManagementMessages />} />
     
     {/* Public routes */}
     <Route path="/seats" element={<Seats />} />
@@ -158,22 +62,10 @@ const AppRoutes = () => (
     <Route path="/seats/:id" element={<SeatDetail />} />
     <Route path="/jobs/:id" element={<JobDetail />} />
     
-    {/* Protected action routes */}
-    <Route path="/post-seat" element={
-      <ProtectedRoute allowedUserTypes={['team', 'admin']}>
-        <PostSeat />
-      </ProtectedRoute>
-    } />
-    <Route path="/post-job" element={
-      <ProtectedRoute allowedUserTypes={['team', 'admin']}>
-        <PostJob />
-      </ProtectedRoute>
-    } />
-    <Route path="/post-management-service" element={
-      <ProtectedRoute allowedUserTypes={['management', 'admin']}>
-        <PostManagementService />
-      </ProtectedRoute>
-    } />
+    {/* Post routes - now public */}
+    <Route path="/post-seat" element={<PostSeat />} />
+    <Route path="/post-job" element={<PostJob />} />
+    <Route path="/post-management-service" element={<PostManagementService />} />
     
     <Route path="/about" element={<About />} />
     <Route path="*" element={<NotFound />} />
@@ -182,15 +74,13 @@ const AppRoutes = () => (
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
-      </TooltipProvider>
-    </AuthProvider>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </TooltipProvider>
   </QueryClientProvider>
 );
 

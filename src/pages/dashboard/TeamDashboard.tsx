@@ -1,42 +1,25 @@
-
-import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import DashboardLayout from "@/components/DashboardLayout";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 
 const TeamDashboard = () => {
-  const { user, profile } = useAuth();
-  const navigate = useNavigate();
-
-  // Redirect if not logged in or not a team
-  useEffect(() => {
-    if (!user) {
-      navigate('/login', { state: { from: '/dashboard/team' } });
-      return;
-    }
-    
-    if (profile && profile.user_type !== 'team') {
-      toast.error("Only team accounts can access this dashboard");
-      navigate('/');
-    }
-  }, [user, profile, navigate]);
+  // Mock data for demonstration since auth is removed
+  const mockTeamId = "mock-team-id";
 
   // Fetch team's race seats
   const { data: seats = [], isLoading: seatsLoading } = useQuery({
-    queryKey: ['teamSeats', user?.id],
+    queryKey: ['teamSeats', mockTeamId],
     queryFn: async () => {
-      if (!user?.id) return [];
-      
       const { data, error } = await supabase
         .from('seats')
         .select('*')
-        .eq('team_id', user.id);
+        .limit(10); // Get some sample data
         
       if (error) {
         toast.error('Failed to load race seat listings');
@@ -52,23 +35,19 @@ const TeamDashboard = () => {
         startDate: seat.date_start,
         endDate: seat.date_end,
         status: seat.status,
-        // For a real app, fetch the actual count of applicants from a join table
-        applicants: Math.floor(Math.random() * 10) // Placeholder - simulate random applicants
+        applicants: Math.floor(Math.random() * 10)
       }));
-    },
-    enabled: !!user?.id
+    }
   });
 
   // Fetch team's job listings
   const { data: jobs = [], isLoading: jobsLoading } = useQuery({
-    queryKey: ['teamJobs', user?.id],
+    queryKey: ['teamJobs', mockTeamId],
     queryFn: async () => {
-      if (!user?.id) return [];
-      
       const { data, error } = await supabase
         .from('jobs')
         .select('*')
-        .eq('team_id', user.id);
+        .limit(10); // Get some sample data
         
       if (error) {
         toast.error('Failed to load job listings');
@@ -83,11 +62,9 @@ const TeamDashboard = () => {
         startDate: job.date_start,
         endDate: job.date_end,
         status: job.status,
-        // For a real app, fetch the actual count of applicants from a join table
-        applicants: Math.floor(Math.random() * 15) // Placeholder - simulate random applicants
+        applicants: Math.floor(Math.random() * 15)
       }));
-    },
-    enabled: !!user?.id
+    }
   });
 
   const formatDate = (dateString: string) => {
@@ -116,7 +93,7 @@ const TeamDashboard = () => {
     <DashboardLayout title="Team Dashboard" userType="team">
       <div className="mb-8">
         <h2 className="text-2xl font-display font-bold mb-4">
-          Welcome, {profile?.full_name || "Team Member"}
+          Welcome, Team Member
         </h2>
         <p className="text-gray-600">
           Manage your race seat listings and engineering job postings.
