@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user } = useAuth();
+  const { user, profile, signOut, getDashboardUrl } = useAuth();
   const navigate = useNavigate();
 
   // Handler for navigating to profile
@@ -24,6 +24,27 @@ const Navbar = () => {
     setMobileMenuOpen(false);
   };
 
+  // Handler for navigating to dashboard
+  const handleDashboardClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!user || !profile) {
+      toast.error("You must be signed in to access your dashboard");
+      navigate("/login");
+      return;
+    }
+    
+    const dashboardUrl = getDashboardUrl();
+    navigate(dashboardUrl);
+    setMobileMenuOpen(false);
+  };
+
+  // Handler for sign out
+  const handleSignOut = async () => {
+    await signOut();
+    setMobileMenuOpen(false);
+    navigate("/");
+  };
+
   return (
     <nav className="bg-white shadow-sm border-b">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -34,7 +55,7 @@ const Navbar = () => {
                 <span className="text-white font-display font-bold">R</span>
               </div>
               <span className="ml-2 text-xl font-display font-semibold text-racing-navy">
-                Race<span className="text-racing-red">connect</span>
+                Race<span className="text-racing-red">Connect</span>
               </span>
             </Link>
             <div className="hidden md:ml-10 md:flex md:space-x-8">
@@ -53,15 +74,29 @@ const Navbar = () => {
             </div>
           </div>
           <div className="hidden md:flex md:items-center md:space-x-4">
-            {user ? (
+            {user && profile ? (
               <>
+                <Button 
+                  variant="ghost" 
+                  className="flex items-center space-x-2"
+                  onClick={handleDashboardClick}
+                >
+                  <span>Dashboard</span>
+                </Button>
                 <Button 
                   variant="ghost" 
                   className="flex items-center space-x-2"
                   onClick={handleProfileClick}
                 >
                   <User size={18} />
-                  <span>Profile</span>
+                  <span>{profile.full_name || 'Profile'}</span>
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={handleSignOut}
+                  className="text-gray-700"
+                >
+                  Sign Out
                 </Button>
               </>
             ) : (
@@ -124,13 +159,25 @@ const Navbar = () => {
               About
             </Link>
             
-            {user ? (
+            {user && profile ? (
               <>
+                <button
+                  className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50"
+                  onClick={handleDashboardClick}
+                >
+                  Dashboard
+                </button>
                 <button
                   className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50"
                   onClick={handleProfileClick}
                 >
                   Profile
+                </button>
+                <button
+                  className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50"
+                  onClick={handleSignOut}
+                >
+                  Sign Out
                 </button>
               </>
             ) : (

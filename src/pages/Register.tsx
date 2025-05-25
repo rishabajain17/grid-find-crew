@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,11 +18,20 @@ const Register = () => {
   const [userType, setUserType] = useState<UserType>("driver");
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
-  const { signUp } = useAuth();
+  const { signUp, user, isLoading: authLoading } = useAuth();
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (!authLoading && user) {
+      console.log("Register: User already authenticated, redirecting");
+      navigate("/", { replace: true });
+    }
+  }, [user, authLoading, navigate]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     
+    // Validation
     if (!email || !password || !fullName || !userType) {
       toast.error("Please fill in all fields");
       return;
@@ -37,27 +46,69 @@ const Register = () => {
       toast.error("Password must be at least 6 characters");
       return;
     }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
     
     setIsLoading(true);
     
     try {
-      console.log("Register: Attempting signup with email:", email, "userType:", userType, "fullName:", fullName);
+      console.log("Register: Attempting signup with:", { email, userType, fullName });
+      
       const { error } = await signUp(email, password, userType, fullName);
       
       if (error) {
-        toast.error(error.message || "Failed to create account");
+        console.error("Registration error:", error);
+        
+        // Handle specific error cases
+        if (error.message?.includes("User already registered")) {
+          toast.error("An account with this email already exists. Please sign in instead.");
+        } else if (error.message?.includes("Password should be at least")) {
+          toast.error("Password must be at least 6 characters long");
+        } else if (error.message?.includes("Invalid email")) {
+          toast.error("Please enter a valid email address");
+        } else {
+          toast.error(error.message || "Failed to create account. Please try again.");
+        }
+        
         setIsLoading(false);
         return;
       }
       
-      toast.success("Account created successfully! Redirecting to login...");
+      console.log("Registration successful");
+      toast.success("Account created successfully! Please check your email to verify your account, then sign in.");
+      
+      // Clear form
+      setEmail("");
+      setPassword("");
+      setConfirmPassword("");
+      setFullName("");
+      setUserType("driver");
+      
+      // Navigate to login page
       navigate("/login");
     } catch (error: any) {
-      toast.error(error.message || "An error occurred");
-      console.error("Registration error:", error);
+      console.error("Registration exception:", error);
+      toast.error("An unexpected error occurred. Please try again.");
       setIsLoading(false);
     }
   };
+
+  // Show loading state while checking authentication
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-racing-blue mx-auto mb-4"></div>
+          <p>Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
@@ -65,7 +116,7 @@ const Register = () => {
         <Card>
           <CardHeader>
             <CardTitle className="text-2xl font-display">Create Account</CardTitle>
-            <CardDescription>Join RacePlatform to connect with teams and professionals</CardDescription>
+            <CardDescription>Join RaceConnect to access racing opportunities</CardDescription>
           </CardHeader>
           
           <form onSubmit={handleSubmit}>
@@ -79,6 +130,7 @@ const Register = () => {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
+                  disabled={isLoading}
                 />
               </div>
               
@@ -91,6 +143,7 @@ const Register = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
+                  disabled={isLoading}
                 />
               </div>
               
@@ -99,9 +152,11 @@ const Register = () => {
                 <Input 
                   id="password" 
                   type="password" 
+                  placeholder="Minimum 6 characters"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  disabled={isLoading}
                 />
               </div>
               
@@ -110,9 +165,11 @@ const Register = () => {
                 <Input 
                   id="confirmPassword" 
                   type="password" 
+                  placeholder="Re-enter your password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
+                  disabled={isLoading}
                 />
               </div>
               
@@ -121,7 +178,8 @@ const Register = () => {
                 <RadioGroup 
                   value={userType} 
                   onValueChange={(value) => setUserType(value as UserType)}
-                  className="grid grid-cols-3 gap-4 pt-2"
+                  className="grid grid-cols-2 gap-4 pt-2"
+                  disabled={isLoading}
                 >
                   <div className="flex items-center space-x-2 border rounded-md p-3 hover:bg-gray-50 cursor-pointer">
                     <RadioGroupItem value="team" id="team" />

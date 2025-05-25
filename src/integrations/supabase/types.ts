@@ -123,12 +123,13 @@ export type Database = {
           bio: string | null
           created_at: string
           experience_years: number | null
+          full_name: string | null
           id: string
           license_number: string | null
           location: string | null
           skills: string[] | null
           updated_at: string
-          user_type: string | null
+          user_type: string
           username: string | null
         }
         Insert: {
@@ -136,12 +137,13 @@ export type Database = {
           bio?: string | null
           created_at?: string
           experience_years?: number | null
+          full_name?: string | null
           id: string
           license_number?: string | null
           location?: string | null
           skills?: string[] | null
           updated_at?: string
-          user_type?: string | null
+          user_type?: string
           username?: string | null
         }
         Update: {
@@ -149,12 +151,13 @@ export type Database = {
           bio?: string | null
           created_at?: string
           experience_years?: number | null
+          full_name?: string | null
           id?: string
           license_number?: string | null
           location?: string | null
           skills?: string[] | null
           updated_at?: string
-          user_type?: string | null
+          user_type?: string
           username?: string | null
         }
         Relationships: []

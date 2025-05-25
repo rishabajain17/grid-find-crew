@@ -14,7 +14,7 @@ const Login = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { signIn, user, isLoading } = useAuth();
+  const { signIn, user, profile, isLoading, getDashboardUrl } = useAuth();
   
   // Get the page user was trying to access before being redirected to login
   const from = location.state?.from || "/";
@@ -25,13 +25,14 @@ const Login = () => {
       return;
     }
     
-    // If user is authenticated, redirect
-    if (user) {
-      console.log("Login: User authenticated, redirecting to home");
-      navigate("/", { replace: true });
-      toast.success("You have been signed in successfully");
+    // If user is authenticated and has a profile, redirect to appropriate dashboard
+    if (user && profile) {
+      console.log("Login: User authenticated with profile, redirecting to dashboard");
+      const dashboardUrl = getDashboardUrl();
+      navigate(dashboardUrl, { replace: true });
+      toast.success("Welcome back!");
     }
-  }, [user, navigate, isLoading]);
+  }, [user, profile, isLoading, navigate, getDashboardUrl]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -47,17 +48,41 @@ const Login = () => {
       const { error } = await signIn(email, password);
       
       if (error) {
-        toast.error(error.message || "Failed to sign in");
+        console.error("Login error:", error);
+        
+        // Handle specific error cases
+        if (error.message?.includes("Invalid login credentials")) {
+          toast.error("Invalid email or password. Please check your credentials and try again.");
+        } else if (error.message?.includes("Email not confirmed")) {
+          toast.error("Please check your email and click the confirmation link before signing in.");
+        } else {
+          toast.error(error.message || "Failed to sign in. Please try again.");
+        }
+        
         setIsSubmitting(false);
         return;
       }
       
-      // Success will be handled by the useEffect
+      // Success will be handled by the useEffect when user and profile are set
+      console.log("Login successful, waiting for profile to load...");
     } catch (error: any) {
-      toast.error(error.message || "An error occurred");
+      console.error("Login exception:", error);
+      toast.error("An unexpected error occurred. Please try again.");
       setIsSubmitting(false);
     }
   };
+
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-racing-blue mx-auto mb-4"></div>
+          <p>Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
@@ -79,6 +104,7 @@ const Login = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
+                  disabled={isSubmitting}
                 />
               </div>
               
@@ -98,6 +124,7 @@ const Login = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  disabled={isSubmitting}
                 />
               </div>
             </CardContent>
@@ -106,7 +133,7 @@ const Login = () => {
               <Button 
                 type="submit" 
                 className="w-full bg-racing-blue hover:bg-racing-blue/90"
-                disabled={isSubmitting || isLoading}
+                disabled={isSubmitting}
               >
                 {isSubmitting ? "Signing in..." : "Sign In"}
               </Button>

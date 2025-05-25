@@ -7,7 +7,6 @@ export interface UserProfile {
   full_name: string | null;
   avatar_url: string | null;
   user_type: UserType | null;
-  // Additional profile fields
   bio?: string | null;
   location?: string | null;
   license_number?: string | null;
@@ -16,79 +15,32 @@ export interface UserProfile {
 }
 
 /**
- * Fetches a user profile from the database or creates one if it doesn't exist
+ * Fetches a user profile from the database
  */
 export const fetchUserProfile = async (userId: string): Promise<UserProfile | null> => {
   try {
     console.log('AuthUtils: Fetching profile for user:', userId);
     
-    // First try to get the existing profile
-    const { data: profileData, error: profileError } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
-      .select('*')  // Select all columns to avoid missing column issues
+      .select('*')
       .eq('id', userId)
       .maybeSingle();
 
-    if (profileError) {
-      console.error('AuthUtils: Error fetching profile:', profileError);
+    if (error) {
+      console.error('AuthUtils: Error fetching profile:', error);
       return null;
     }
 
-    // If profile exists, return it
-    if (profileData) {
-      console.log('AuthUtils: Profile found:', profileData);
-      return profileData as UserProfile;
-    }
-    
-    // If no profile exists, we need user metadata to create one
-    const { data: userData, error: userError } = await supabase.auth.getUser();
-    
-    if (userError || !userData?.user) {
-      console.error('AuthUtils: Error getting user data:', userError || 'No user data available');
+    if (!data) {
+      console.log('AuthUtils: No profile found for user:', userId);
       return null;
     }
-    
-    // Get user metadata to create a new profile
-    const userMetadata = userData.user.user_metadata || {};
-    console.log('AuthUtils: User metadata for profile creation:', userMetadata);
-    
-    // Create the new profile data
-    const newProfile: UserProfile = {
-      id: userId,
-      full_name: userMetadata.full_name || null,
-      avatar_url: null,
-      user_type: (userMetadata.user_type as UserType) || null,
-      bio: null,
-      location: null,
-      license_number: null,
-      experience_years: null,
-      skills: null
-    };
-    
-    // Insert the new profile into the database
-    const { error: insertError } = await supabase
-      .from('profiles')
-      .upsert({
-        id: userId,
-        full_name: newProfile.full_name,
-        user_type: newProfile.user_type,
-        avatar_url: newProfile.avatar_url,
-        bio: newProfile.bio,
-        location: newProfile.location,
-        license_number: newProfile.license_number,
-        experience_years: newProfile.experience_years,
-        skills: newProfile.skills
-      });
-      
-    if (insertError) {
-      console.error('AuthUtils: Error creating profile:', insertError);
-      return null;
-    }
-    
-    console.log('AuthUtils: Created new profile for user:', userId);
-    return newProfile;
+
+    console.log('AuthUtils: Profile found:', data);
+    return data as UserProfile;
   } catch (error) {
-    console.error('AuthUtils: Profile fetch/create error:', error);
+    console.error('AuthUtils: Profile fetch error:', error);
     return null;
   }
 };
@@ -111,24 +63,7 @@ export const updateUserProfile = async (userId: string, updates: Partial<UserPro
     }
     
     // Fetch the updated profile
-    const { data, error: fetchError } = await supabase
-      .from('profiles')
-      .select('*')  // Select all columns to avoid missing column issues
-      .eq('id', userId)
-      .maybeSingle();
-      
-    if (fetchError) {
-      console.error('AuthUtils: Error fetching updated profile:', fetchError);
-      return null;
-    }
-    
-    if (!data) {
-      console.error('AuthUtils: No profile data returned after update');
-      return null;
-    }
-    
-    console.log('AuthUtils: Updated profile:', data);
-    return data as UserProfile;
+    return await fetchUserProfile(userId);
   } catch (error) {
     console.error('AuthUtils: Profile update error:', error);
     return null;
