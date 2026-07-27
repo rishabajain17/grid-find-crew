@@ -1,87 +1,88 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { AppState } from './types'
+import { fmtTime, loadState, nowHHMM, saveState, seedState, weeklyScore } from './store'
+import Today from './views/Today'
+import Crew from './views/Crew'
+import Challenges from './views/Challenges'
+import Rules from './views/Rules'
 
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
-import NotFound from "./pages/NotFound";
-import TeamDashboard from "./pages/dashboard/TeamDashboard";
-import DriverDashboard from "./pages/dashboard/DriverDashboard";
-import EngineerDashboard from "./pages/dashboard/EngineerDashboard";
-import TeamApplications from "./pages/dashboard/TeamApplications";
-import TeamMessages from "./pages/dashboard/TeamMessages";
-import DriverApplications from "./pages/dashboard/DriverApplications";
-import DriverSaved from "./pages/dashboard/DriverSaved";
-import DriverMessages from "./pages/dashboard/DriverMessages";
-import EngineerApplications from "./pages/dashboard/EngineerApplications";
-import EngineerSaved from "./pages/dashboard/EngineerSaved";
-import EngineerMessages from "./pages/dashboard/EngineerMessages";
-import ManagementDashboard from "./pages/dashboard/ManagementDashboard";
-import ManagementServices from "./pages/dashboard/ManagementServices";
-import ManagementMessages from "./pages/dashboard/ManagementMessages";
-import Seats from "./pages/Seats";
-import Jobs from "./pages/Jobs";
-import SeatDetail from "./pages/SeatDetail";
-import JobDetail from "./pages/JobDetail";
-import PostSeat from "./pages/PostSeat";
-import PostJob from "./pages/PostJob";
-import PostManagementService from "./pages/PostManagementService";
-import About from "./pages/About";
-import Assistant from "./pages/Assistant";
+type Tab = 'today' | 'crew' | 'challenges' | 'rules'
 
-const queryClient = new QueryClient();
+const TABS: { id: Tab; label: string; emoji: string }[] = [
+  { id: 'today', label: 'Today', emoji: '✅' },
+  { id: 'crew', label: 'Crew', emoji: '🏆' },
+  { id: 'challenges', label: 'Challenges', emoji: '⚔️' },
+  { id: 'rules', label: 'Rules', emoji: '⚙️' },
+]
 
-const AppRoutes = () => (
-  <Routes>
-    <Route path="/" element={<Index />} />
-    <Route path="/assistant" element={<Assistant />} />
-    
-    {/* Dashboard routes - now public */}
-    <Route path="/dashboard/team" element={<TeamDashboard />} />
-    <Route path="/dashboard/team/applications" element={<TeamApplications />} />
-    <Route path="/dashboard/team/messages" element={<TeamMessages />} />
-    
-    <Route path="/dashboard/driver" element={<DriverDashboard />} />
-    <Route path="/dashboard/driver/applications" element={<DriverApplications />} />
-    <Route path="/dashboard/driver/saved" element={<DriverSaved />} />
-    <Route path="/dashboard/driver/messages" element={<DriverMessages />} />
-    
-    <Route path="/dashboard/engineer" element={<EngineerDashboard />} />
-    <Route path="/dashboard/engineer/applications" element={<EngineerApplications />} />
-    <Route path="/dashboard/engineer/saved" element={<EngineerSaved />} />
-    <Route path="/dashboard/engineer/messages" element={<EngineerMessages />} />
-    
-    <Route path="/dashboard/management" element={<ManagementDashboard />} />
-    <Route path="/dashboard/management/services" element={<ManagementServices />} />
-    <Route path="/dashboard/management/messages" element={<ManagementMessages />} />
-    
-    {/* Public routes */}
-    <Route path="/seats" element={<Seats />} />
-    <Route path="/jobs" element={<Jobs />} />
-    <Route path="/seats/:id" element={<SeatDetail />} />
-    <Route path="/jobs/:id" element={<JobDetail />} />
-    
-    {/* Post routes - now public */}
-    <Route path="/post-seat" element={<PostSeat />} />
-    <Route path="/post-job" element={<PostJob />} />
-    <Route path="/post-management-service" element={<PostManagementService />} />
-    
-    <Route path="/about" element={<About />} />
-    <Route path="*" element={<NotFound />} />
-  </Routes>
-);
+export default function App() {
+  const [state, setState] = useState<AppState>(() => loadState())
+  const [tab, setTab] = useState<Tab>('today')
+  const [clockOpen, setClockOpen] = useState(false)
+  const [, forceTick] = useState(0)
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+  useEffect(() => saveState(state), [state])
+  useEffect(() => {
+    const t = setInterval(() => forceTick((n) => n + 1), 30_000)
+    return () => clearInterval(t)
+  }, [])
 
-export default App;
+  const you = state.members.find((m) => m.isYou)!
+  const now = nowHHMM(state)
+  const score = useMemo(() => weeklyScore(state, you.id), [state, you.id])
+
+  return (
+    <div className="app">
+      <header className="header">
+        <div>
+          <div className="crew-name">{state.crewName}</div>
+          <div className="subtitle">{state.members.length} members · week score <b>{score} pts</b></div>
+        </div>
+        <button className="clock-pill" onClick={() => setClockOpen((o) => !o)} title="Demo clock — time-travel to test windows">
+          🕐 {fmtTime(now)}{state.demoTime ? ' (demo)' : ''}
+        </button>
+      </header>
+
+      {clockOpen && (
+        <div className="clock-panel">
+          <span className="clock-hint">Demo clock — jump to a time to see windows lock/unlock:</span>
+          <div className="clock-row">
+            <input
+              type="time"
+              value={state.demoTime ?? now}
+              onChange={(e) => setState((s) => ({ ...s, demoTime: e.target.value }))}
+            />
+            <button className="btn ghost" onClick={() => setState((s) => ({ ...s, demoTime: '05:55' }))}>5:55 AM</button>
+            <button className="btn ghost" onClick={() => setState((s) => ({ ...s, demoTime: '09:30' }))}>9:30 AM</button>
+            <button className="btn ghost" onClick={() => setState((s) => ({ ...s, demoTime: null }))}>Live</button>
+          </div>
+        </div>
+      )}
+
+      <main className="main">
+        {tab === 'today' && <Today state={state} setState={setState} />}
+        {tab === 'crew' && <Crew state={state} />}
+        {tab === 'challenges' && <Challenges state={state} setState={setState} />}
+        {tab === 'rules' && <Rules state={state} setState={setState} />}
+      </main>
+
+      <nav className="tabbar">
+        {TABS.map((t) => (
+          <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
+            <span className="tab-emoji">{t.emoji}</span>
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      <button
+        className="reset-link"
+        onClick={() => {
+          if (confirm('Reset the demo to its initial state?')) setState(seedState())
+        }}
+      >
+        reset demo data
+      </button>
+    </div>
+  )
+}

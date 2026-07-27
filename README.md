@@ -1,73 +1,27 @@
-# Welcome to your Lovable project
+# StreakSquad 🔥
 
-## Project info
+**Habits, but multiplayer.** Form a crew with up to 4 friends, set your own rules, prove you did the thing, and compete for points, streaks, and a staked pot.
 
-**URL**: https://lovable.dev/projects/3cc896b1-a03a-4beb-ba59-8ce2b47bee0c
+> Full product thinking (mechanics, revenue model, anti-cheat, roadmap) lives in [PLAN.md](./PLAN.md).
 
-## How can I edit this code?
+## What's in this prototype
 
-There are several ways of editing your application.
+- **Today** — your daily checklist. Habits with time windows are 🔒 locked until the window opens, earn full points inside it, and only half points after it closes. Photo-proof habits open the camera. Streaks apply 1.5× / 2× multipliers.
+- **Crew** — the weekly leaderboard (Monday reset) and a social feed of everyone's check-ins, streak milestones, and misses.
+- **Challenges** — anyone can start a time-boxed challenge with its own metric and point stake; winner takes the pot. Create your own from the UI.
+- **Rules** — the crew's rulebook. Add/remove habits, set points, proof type, and check-in windows. Nothing is imposed by the app.
 
-**Use Lovable**
+The prototype is fully client-side: your 4 crewmates are simulated, and everything persists in `localStorage`. Use the 🕐 **demo clock** in the header to time-travel to 5:55 AM and watch the wake-up window unlock.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/3cc896b1-a03a-4beb-ba59-8ce2b47bee0c) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+## Run it
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Then open the printed URL (best viewed at phone width — it's a mobile-first UI). `npm run build` produces a static bundle in `dist/`.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Stack
 
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/3cc896b1-a03a-4beb-ba59-8ce2b47bee0c) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+Vite + React + TypeScript, no other dependencies. Production path: React Native/Expo front end, Supabase backend (auth, Postgres, photo storage, realtime feed), server-side window validation — see PLAN.md §8.
