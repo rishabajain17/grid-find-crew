@@ -3,15 +3,17 @@ import type { AppState } from './types'
 import { fmtTime, loadState, nowHHMM, saveState, seedState, weeklyScore } from './store'
 import Today from './views/Today'
 import Crew from './views/Crew'
+import Clubs from './views/Clubs'
 import Challenges from './views/Challenges'
 import Rules from './views/Rules'
 
-type Tab = 'today' | 'crew' | 'challenges' | 'rules'
+type Tab = 'today' | 'crew' | 'clubs' | 'challenges' | 'rules'
 
 const TABS: { id: Tab; label: string; emoji: string }[] = [
   { id: 'today', label: 'Today', emoji: '✅' },
   { id: 'crew', label: 'Crew', emoji: '🏆' },
-  { id: 'challenges', label: 'Challenges', emoji: '⚔️' },
+  { id: 'clubs', label: 'Clubs', emoji: '🌍' },
+  { id: 'challenges', label: 'Arena', emoji: '⚔️' },
   { id: 'rules', label: 'Rules', emoji: '⚙️' },
 ]
 
@@ -62,6 +64,7 @@ export default function App() {
       <main className="main">
         {tab === 'today' && <Today state={state} setState={setState} />}
         {tab === 'crew' && <Crew state={state} setState={setState} />}
+        {tab === 'clubs' && <Clubs state={state} setState={setState} />}
         {tab === 'challenges' && <Challenges state={state} setState={setState} />}
         {tab === 'rules' && <Rules state={state} setState={setState} />}
       </main>

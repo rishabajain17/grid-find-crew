@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { AppState, Habit, Tracker } from '../types'
 import {
-  fmtTime, levelFor, lifetimePoints, multiplierFor, nowHHMM, pointsForCheckIn,
+  fmtTime, isConnected, levelFor, lifetimePoints, multiplierFor, nowHHMM, pointsForCheckIn,
   streakFor, todayKey, trackerValue, uid, wellnessFor, windowStatus,
 } from '../store'
 
@@ -26,30 +26,37 @@ export default function Today({ state, setState }: Props) {
   const wellness = wellnessFor(state, you.id, today)
   const total = lifetimePoints(state, you.id)
   const level = levelFor(total)
+  const healthOn = isConnected(state, 'apple-health')
+  const fitOn = isConnected(state, 'google-fit')
+  const syncedSteps = 8412
 
-  function checkIn(habit: Habit, photo?: string) {
+  function checkIn(habit: Habit, photo?: string, verified = false) {
     setState((s) => {
-      const status = windowStatus(habit, nowHHMM(s))
+      // an auto-verified habit is judged by the sensor's recorded time,
+      // not by when you got around to tapping the button
+      const evalTime = verified ? s.sleep.wokeAt : nowHHMM(s)
+      const status = windowStatus(habit, evalTime)
       const late = status === 'late'
-      let pts = pointsForCheckIn(s, habit, late)
+      let pts = pointsForCheckIn(s, habit, late, verified)
       // variable reward: sometimes a check-in pays double
       const lucky = !late && Math.random() < 0.15
       if (lucky) pts *= 2
+      const verifiedTag = verified ? ` · ⌚ verified by ${s.sources.find((x) => x.id === habit.autoSource)?.name} (+20% honesty bonus)` : ''
       return {
         ...s,
         checkIns: [
           ...s.checkIns,
           {
             id: uid(), habitId: habit.id, memberId: you.id,
-            dateKey: todayKey(), time: nowHHMM(s), points: pts, late, photo,
+            dateKey: todayKey(), time: verified ? s.sleep.wokeAt : nowHHMM(s), points: pts, late, photo, verified,
           },
         ],
         feed: [
           {
             id: uid(), memberId: you.id, when: 'today', photo,
             text: lucky
-              ? `checked in ${habit.emoji} ${habit.title} and hit a 🎁 MYSTERY BONUS — 2× points! (+${pts})`
-              : `checked in ${habit.emoji} ${habit.title}${late ? ' (late, half points)' : ''} (+${pts})`,
+              ? `checked in ${habit.emoji} ${habit.title} and hit a 🎁 MYSTERY BONUS — 2× points! (+${pts})${verifiedTag}`
+              : `checked in ${habit.emoji} ${habit.title}${late ? ' (late, half points)' : ''} (+${pts})${verifiedTag}`,
           },
           ...s.feed,
         ],
@@ -98,6 +105,11 @@ export default function Today({ state, setState }: Props) {
   }
 
   function startCheckIn(habit: Habit) {
+    // a connected source beats photo theater: auto-verify with real data
+    if (habit.autoSource && isConnected(state, habit.autoSource)) {
+      checkIn(habit, undefined, true)
+      return
+    }
     if (habit.proof === 'photo') {
       setPhotoFor(habit)
       // let state settle, then open the picker
@@ -141,12 +153,35 @@ export default function Today({ state, setState }: Props) {
         </div>
       </div>
 
+      {healthOn && (
+        <div className="card sleep">
+          <div className="row-between">
+            <div>
+              <div className="habit-meta">😴 last night · ⌚ Apple Health</div>
+              <div className="sleep-big">
+                {Math.floor(state.sleep.hours)}h {Math.round((state.sleep.hours % 1) * 60)}m
+                <span className="sleep-woke"> · woke {fmtTime(state.sleep.wokeAt)}</span>
+              </div>
+            </div>
+            <div className="sleep-bars">
+              {state.sleep.week.map((h, i) => (
+                <div key={i} className="sleep-bar-wrap" title={`${h}h`}>
+                  <div className={`sleep-bar ${h >= 7 ? 'ok' : 'low'}`} style={{ height: `${(h / 9) * 100}%` }} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {state.habits.map((h) => {
         const done = doneIds.has(h.id)
         const status = windowStatus(h, now)
         const streak = streakFor(state, you.id, h.id)
         const mult = multiplierFor(streak + 1)
-        const potential = pointsForCheckIn(state, h, status === 'late')
+        const autoOn = !!h.autoSource && isConnected(state, h.autoSource)
+        const effLate = autoOn ? windowStatus(h, state.sleep.wokeAt) === 'late' : status === 'late'
+        const potential = pointsForCheckIn(state, h, effLate, autoOn)
 
         return (
           <div key={h.id} className={`card habit ${done ? 'done' : ''}`}>
@@ -158,7 +193,7 @@ export default function Today({ state, setState }: Props) {
                   ? `window ${fmtTime(h.windowStart)}–${fmtTime(h.windowEnd)}`
                   : 'any time today'}
                 {' · '}{h.points} pts
-                {h.proof === 'photo' && ' · 📸 proof'}
+                {' · '}{autoOn ? '⌚ auto-verified' : h.proof === 'photo' ? '📸 proof' : '🤝 honor'}
                 {streak > 0 && <span className="streak"> · 🔥 {streak}d{mult > 1 ? ` (${mult}×)` : ''}</span>}
               </div>
             </div>
@@ -168,7 +203,9 @@ export default function Today({ state, setState }: Props) {
               <span className="badge locked-badge">🔒 opens {fmtTime(h.windowStart!)}</span>
             ) : (
               <button className={`btn ${status === 'late' ? 'warn' : 'primary'}`} onClick={() => startCheckIn(h)}>
-                {status === 'late' ? `Late +${potential}` : h.proof === 'photo' ? `📸 +${potential}` : `✓ +${potential}`}
+                {autoOn
+                  ? `⌚ Verify +${potential}`
+                  : status === 'late' ? `Late +${potential}` : h.proof === 'photo' ? `📸 +${potential}` : `✓ +${potential}`}
               </button>
             )}
           </div>
@@ -205,12 +242,20 @@ export default function Today({ state, setState }: Props) {
               </div>
             </div>
             <div className="tracker-controls">
-              <button className="btn ghost round" onClick={() => logTracker(t, -t.step)}>−</button>
-              <div className="tracker-value">
-                {v.toLocaleString()}
-                <span className="tracker-unit">{t.unit}</span>
-              </div>
-              <button className="btn primary round" onClick={() => logTracker(t, t.step)}>+</button>
+              {t.id === 't-steps' && fitOn && v < syncedSteps ? (
+                <button className="btn primary" onClick={() => logTracker(t, syncedSteps - v)}>
+                  🔗 Sync {syncedSteps.toLocaleString()}
+                </button>
+              ) : (
+                <>
+                  <button className="btn ghost round" onClick={() => logTracker(t, -t.step)}>−</button>
+                  <div className="tracker-value">
+                    {v.toLocaleString()}
+                    <span className="tracker-unit">{t.unit}</span>
+                  </div>
+                  <button className="btn primary round" onClick={() => logTracker(t, t.step)}>+</button>
+                </>
+              )}
             </div>
           </div>
         )

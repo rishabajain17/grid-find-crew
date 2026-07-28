@@ -200,6 +200,36 @@ export default function Rules({ state, setState }: Props) {
       ))}
       <AddTracker state={state} setState={setState} />
 
+      <h2 className="section-title">Connected sources</h2>
+      <p className="hint">
+        The honesty engine. A connected source verifies check-ins with real data — sleep and
+        wake time from your watch, steps and distance from your phone, runs from Strava,
+        venue check-ins from GPS. ⌚ Verified check-ins earn a <b>+20% honesty bonus</b>;
+        honor-system check-ins can be ⚑ flagged by the crew.
+      </p>
+      <div className="card">
+        {state.sources.map((src) => (
+          <div key={src.id} className="lb-row">
+            <div className="habit-emoji">{src.emoji}</div>
+            <div className="lb-body">
+              <div className="lb-name">{src.name}</div>
+              <div className="habit-meta">{src.detail}</div>
+            </div>
+            <button
+              className={`btn ${src.connected ? 'ghost' : 'primary'}`}
+              onClick={() =>
+                setState((s) => ({
+                  ...s,
+                  sources: s.sources.map((x) => (x.id === src.id ? { ...x, connected: !x.connected } : x)),
+                }))
+              }
+            >
+              {src.connected ? '✓ Connected' : 'Connect'}
+            </button>
+          </div>
+        ))}
+      </div>
+
       <h2 className="section-title">Members</h2>
       <div className="card">
         {state.members.map((m) => (

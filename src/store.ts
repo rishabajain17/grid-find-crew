@@ -1,4 +1,4 @@
-import type { AppState, CheckIn, Habit, Member, Tracker } from './types'
+import type { AppState, CheckIn, Club, Habit, Member, Source, Tracker } from './types'
 
 // ---------- time helpers ----------
 
@@ -92,11 +92,21 @@ export function weeklyScore(state: AppState, memberId: string): number {
     .reduce((sum, c) => sum + c.points, 0)
 }
 
-export function pointsForCheckIn(state: AppState, habit: Habit, late: boolean): number {
+export function pointsForCheckIn(state: AppState, habit: Habit, late: boolean, verified = false): number {
   const you = state.members.find((m) => m.isYou)!
   const streak = streakFor(state, you.id, habit.id)
-  const base = late ? Math.floor(habit.points / 2) : habit.points
+  let base = late ? Math.floor(habit.points / 2) : habit.points
+  // honesty bonus: a source-verified check-in beats any photo or honor claim
+  if (verified) base = Math.round(base * 1.2)
   return Math.round(base * multiplierFor(streak + 1))
+}
+
+export function sourceById(state: AppState, id?: string): Source | undefined {
+  return state.sources.find((s) => s.id === id)
+}
+
+export function isConnected(state: AppState, id?: string): boolean {
+  return !!sourceById(state, id)?.connected
 }
 
 // ---------- wellness & levels ----------
@@ -169,8 +179,67 @@ const FRIENDS: Member[] = [
   { id: 'dev', name: 'Dev', emoji: '🐢', color: '#34d399' },
 ]
 
+const SEED_SOURCES: Source[] = [
+  { id: 'apple-health', name: 'Apple Health', emoji: '⌚', connected: true, detail: 'sleep, wake time, workouts, heart rate' },
+  { id: 'google-fit', name: 'Google Fit', emoji: '📱', connected: true, detail: 'steps, distance, activity' },
+  { id: 'strava', name: 'Strava', emoji: '🏃', connected: false, detail: 'runs, rides — auto-logs to clubs' },
+  { id: 'location', name: 'Location', emoji: '📍', connected: true, detail: 'venue check-ins: gyms, saunas, courts' },
+]
+
+const SEED_CLUBS: Club[] = [
+  {
+    id: 'cl-run', name: 'Sunrise Run Club', emoji: '🏃', kind: 'public', members: 128, joined: true,
+    metric: 'distance this month', unit: 'km', step: 5, aggregate: 12480, aggLabel: 'km together this month',
+    source: 'Strava',
+    board: [
+      { name: 'Priya', emoji: '🐆', color: '#f472b6', value: 118 },
+      { name: 'Marcus', emoji: '🦅', color: '#60a5fa', value: 104 },
+      { name: 'Aditi', emoji: '🐬', color: '#38bdf8', value: 92 },
+      { name: 'Rishab', emoji: '🦁', color: '#f59e0b', value: 61, you: true },
+      { name: 'Sana', emoji: '🦉', color: '#a78bfa', value: 44 },
+    ],
+  },
+  {
+    id: 'cl-ice', name: 'Polar Plunge Society', emoji: '🧊', kind: 'public', members: 43, joined: true,
+    metric: 'check-ins this month', unit: 'plunges', step: 1, aggregate: 312, aggLabel: 'plunges together this month',
+    venues: ['Cryo Lab, Indiranagar', 'Arctic Room, Koramangala', 'Home ice barrel'],
+    board: [
+      { name: 'Wim', emoji: '🐻‍❄️', color: '#7dd3fc', value: 22 },
+      { name: 'Rishab', emoji: '🦁', color: '#f59e0b', value: 9, you: true },
+      { name: 'Meera', emoji: '🦊', color: '#fb7185', value: 8 },
+      { name: 'Tobias', emoji: '🐧', color: '#34d399', value: 5 },
+    ],
+  },
+  {
+    id: 'cl-tennis', name: 'Baseline Tennis Club', emoji: '🎾', kind: 'public', members: 67, joined: false,
+    metric: 'sessions this month', unit: 'sessions', step: 1, aggregate: 189, aggLabel: 'sessions together this month',
+    venues: ['Cubbon Park courts', 'Play Arena, Sarjapur'],
+    board: [
+      { name: 'Leander', emoji: '🐯', color: '#fbbf24', value: 14 },
+      { name: 'Ana', emoji: '🦋', color: '#f472b6', value: 11 },
+      { name: 'Dev', emoji: '🐢', color: '#34d399', value: 7 },
+    ],
+  },
+  {
+    id: 'cl-cycle', name: 'Century Riders', emoji: '🚴', kind: 'public', members: 89, joined: false,
+    metric: 'distance this month', unit: 'km', step: 10, aggregate: 8930, aggLabel: 'km together this month',
+    source: 'Strava',
+    board: [
+      { name: 'Eddy', emoji: '🐐', color: '#fb923c', value: 402 },
+      { name: 'Karan', emoji: '🐺', color: '#a78bfa', value: 310 },
+      { name: 'Lotte', emoji: '🦩', color: '#f472b6', value: 265 },
+    ],
+  },
+  {
+    id: 'cl-sauna', name: 'Sauna Society', emoji: '🔥', kind: 'private', members: 12, joined: false,
+    metric: 'check-ins this month', unit: 'sessions', step: 1, aggregate: 96, aggLabel: 'sessions together this month',
+    venues: ['Löyly Room, HSR'],
+    board: [],
+  },
+]
+
 const SEED_HABITS: Habit[] = [
-  { id: 'h-wake', title: 'Wake up by 6:00 AM', emoji: '⏰', points: 50, windowStart: '05:30', windowEnd: '06:10', proof: 'photo' },
+  { id: 'h-wake', title: 'Wake up by 6:00 AM', emoji: '⏰', points: 50, windowStart: '05:30', windowEnd: '06:10', proof: 'photo', autoSource: 'apple-health' },
   { id: 'h-shower', title: 'Cold shower', emoji: '🧊', points: 40, windowStart: '06:00', windowEnd: '07:30', proof: 'check' },
   { id: 'h-meditate', title: 'Meditate 10 min', emoji: '🧘', points: 30, windowStart: '06:00', windowEnd: '08:00', proof: 'check' },
   { id: 'h-sugar', title: 'No added sugar', emoji: '🚫', points: 30, proof: 'check' },
@@ -260,6 +329,9 @@ export function seedState(): AppState {
     trackers: SEED_TRACKERS,
     trackerLogs: seedTrackerLogs(),
     checkIns: seedCheckIns(),
+    clubs: SEED_CLUBS,
+    sources: SEED_SOURCES,
+    sleep: { hours: 7.2, wokeAt: '05:47', week: [6.4, 7.1, 6.8, 7.5, 5.9, 7.8, 7.2] },
     challenges: [
       {
         id: 'c-cold',
@@ -304,14 +376,14 @@ export function seedState(): AppState {
 
 // ---------- persistence ----------
 
-const KEY = 'streaksquad-v2'
+const KEY = 'streaksquad-v3'
 
 export function loadState(): AppState {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as AppState
-      if (Array.isArray(parsed.trackers)) return parsed
+      if (Array.isArray(parsed.trackers) && Array.isArray(parsed.clubs)) return parsed
     }
   } catch {
     /* corrupted state -> reseed */

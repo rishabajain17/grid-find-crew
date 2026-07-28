@@ -57,12 +57,28 @@ Beyond binary check-ins, **trackers** count things: steps, coffee, beers, screen
 3. **Rewards marketplace:** brands sponsor prizes (fitness gear, coffee subscriptions) for challenge winners; affiliate/sponsorship revenue. Natural fit — brands love habit-forming healthy audiences.
 4. **Corporate wellness:** companies buy crews for teams. This is where the real money is long-term.
 
-## 5. What keeps it honest (anti-cheat)
+## 5. What keeps it honest — the trust-tier system
 
-- Camera-only, in-app capture with server timestamp.
-- Crewmate flagging + vote to invalidate.
-- Streak insurance (1 "freeze" per week) so people don't quit after one miss.
-- The real enforcement is social: it's 4 friends, everyone knows.
+A self-reported clock is theater. The fix is a hierarchy of proof, where honesty is *rewarded*, not just policed:
+
+| Tier | Proof | How | Reward |
+|---|---|---|---|
+| **⌚ Auto-verified** | Sensor data | Apple Health / Google Fit: sleep + wake time (kills wake-up cheating dead), steps, workouts, heart rate. Strava: runs/rides auto-import. | **+20% honesty bonus** on points |
+| **📍 Location** | GPS venue check-in | Tag in at the ice bath, sauna, gym, tennis court. Geofence confirms you were actually there, dwell-time confirms you stayed. | Full points |
+| **📸 Photo** | In-app camera only | Server timestamp, no gallery uploads, EXIF checked. | Full points |
+| **🤝 Honor** | Tap | Anyone can claim it — and any crewmate can ⚑ flag it; 3 of 5 votes invalidates and dings the cheater's reputation. | Full points, but flaggable |
+
+Design principle: **route every habit to the highest tier available.** If your watch already knows when you woke up, the app should never ask for a photo of your alarm clock. Plus: streak insurance (1 freeze/week) so people don't quit after one miss, and the deepest layer — it's 4 friends, everyone knows.
+
+## 5.5 Clubs — public groups at city scale
+
+Crews are 2–5 close friends. **Clubs** are the growth engine: activity-based groups of tens to hundreds.
+
+- **Run clubs / cycling clubs:** members' kms auto-sync from Strava; the club shows a collective total ("12,480 km together this month") plus an individual leaderboard. Collective totals matter psychologically — you're contributing to something even when you're not winning.
+- **Tennis / sport clubs:** track sessions per member per month; see when and how often people play; find partners.
+- **Ice bath / sauna clubs:** 📍 venue check-ins — tag in at the cold plunge, streaks of check-ins, "who's there now" (opt-in).
+- **🌍 Public clubs** are discoverable and open to join (or accept join requests). **🔒 Private clubs** are invite-only and invisible to non-members. Crews always stay private.
+- Business angle: venues sponsor their own clubs (the sauna studio runs its own leaderboard = free CRM + loyalty program), which is a clean B2B revenue line.
 
 ## 6. Guardrails
 

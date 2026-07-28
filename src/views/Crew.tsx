@@ -54,6 +54,16 @@ export default function Crew({ state, setState }: Props) {
     }))
   }
 
+  function flag(name: string) {
+    setState((s) => ({
+      ...s,
+      feed: [
+        { id: uid(), memberId: you.id, when: 'today', text: `⚑ flagged ${name}'s check-in for crew review — 3 of 5 votes invalidates it` },
+        ...s.feed,
+      ],
+    }))
+  }
+
   return (
     <div className="stack">
       <h2 className="section-title">This week's leaderboard</h2>
@@ -105,6 +115,9 @@ export default function Crew({ state, setState }: Props) {
                 {f.photo && <img className="feed-photo" src={f.photo} alt="proof" />}
                 <div className="feed-when">{f.when}</div>
               </div>
+              {!m.isYou && f.text.includes('checked in') && !f.text.includes('verified') && (
+                <button className="btn ghost flag" title="Flag for crew review — honor check-ins can be challenged" onClick={() => flag(m.name)}>⚑</button>
+              )}
             </div>
           )
         })}

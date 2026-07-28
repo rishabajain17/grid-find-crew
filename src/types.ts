@@ -18,6 +18,43 @@ export interface Habit {
   /** "HH:MM" — full points until this time; after it, late = half points. */
   windowEnd?: string
   proof: ProofType
+  /** id of a Source that can auto-verify this habit (e.g. apple-health for wake-up) */
+  autoSource?: string
+}
+
+export interface Source {
+  id: string
+  name: string
+  emoji: string
+  connected: boolean
+  detail: string
+}
+
+export interface ClubRow {
+  name: string
+  emoji: string
+  color: string
+  value: number
+  you?: boolean
+}
+
+export interface Club {
+  id: string
+  name: string
+  emoji: string
+  kind: 'public' | 'private'
+  members: number
+  joined: boolean
+  metric: string
+  unit: string
+  step: number
+  aggregate: number
+  aggLabel: string
+  /** venue names — presence makes this a 📍 check-in club */
+  venues?: string[]
+  /** source that auto-imports activity, e.g. Strava */
+  source?: string
+  board: ClubRow[]
 }
 
 export interface CheckIn {
@@ -31,6 +68,8 @@ export interface CheckIn {
   points: number
   late?: boolean
   photo?: string
+  /** auto-verified by a connected source — earns the honesty bonus */
+  verified?: boolean
 }
 
 export type TrackerKind = 'goal' | 'limit'
@@ -90,6 +129,10 @@ export interface AppState {
   trackerLogs: TrackerLog[]
   checkIns: CheckIn[]
   challenges: Challenge[]
+  clubs: Club[]
+  sources: Source[]
+  /** last night, from the connected health source */
+  sleep: { hours: number; wokeAt: string; week: number[] }
   feed: FeedEvent[]
   /** "HH:MM" demo-clock override, or null for live time */
   demoTime: string | null
