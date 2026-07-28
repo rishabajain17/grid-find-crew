@@ -1,4 +1,4 @@
-import type { AppState, CheckIn, Habit, Member } from './types'
+import type { AppState, CheckIn, Habit, Member, Tracker } from './types'
 
 // ---------- time helpers ----------
 
@@ -99,6 +99,65 @@ export function pointsForCheckIn(state: AppState, habit: Habit, late: boolean): 
   return Math.round(base * multiplierFor(streak + 1))
 }
 
+// ---------- wellness & levels ----------
+
+export function trackerValue(state: AppState, memberId: string, trackerId: string, key: string): number {
+  return state.trackerLogs
+    .filter((l) => l.memberId === memberId && l.trackerId === trackerId && l.dateKey === key)
+    .reduce((s, l) => s + l.value, 0)
+}
+
+/**
+ * Wellness is personal and non-competitive: healthy check-ins and respected
+ * limits add to it, blowing past a limit subtracts. Game points never do.
+ */
+export function wellnessFor(state: AppState, memberId: string, key: string): number {
+  const habitIds = new Set(state.habits.map((h) => h.id))
+  let score = 0
+  for (const c of state.checkIns) {
+    if (c.memberId === memberId && c.dateKey === key && habitIds.has(c.habitId)) score += 10
+  }
+  for (const t of state.trackers) {
+    const v = trackerValue(state, memberId, t.id, key)
+    if (t.kind === 'goal') {
+      if (v >= t.target) score += 15
+    } else {
+      if (v === 0) score += 10
+      else if (v <= t.target) score += 5
+      else score -= 5 * (v - t.target)
+    }
+  }
+  return score
+}
+
+export function wellnessWeek(state: AppState, memberId: string): number[] {
+  const out: number[] = []
+  for (let i = 6; i >= 0; i--) out.push(wellnessFor(state, memberId, daysAgoKey(i)))
+  return out
+}
+
+export const LEVELS = [
+  { name: 'Rookie', emoji: '🌱', at: 0 },
+  { name: 'Early Bird', emoji: '🐣', at: 400 },
+  { name: 'Grinder', emoji: '⚒️', at: 1000 },
+  { name: 'Machine', emoji: '🤖', at: 2000 },
+  { name: 'Unstoppable', emoji: '⚡', at: 3500 },
+  { name: 'Legend', emoji: '👑', at: 5500 },
+]
+
+export function lifetimePoints(state: AppState, memberId: string): number {
+  return state.checkIns.filter((c) => c.memberId === memberId).reduce((s, c) => s + c.points, 0)
+}
+
+export function levelFor(total: number) {
+  let idx = 0
+  for (let i = 0; i < LEVELS.length; i++) if (total >= LEVELS[i].at) idx = i
+  const cur = LEVELS[idx]
+  const next = LEVELS[idx + 1]
+  const progress = next ? (total - cur.at) / (next.at - cur.at) : 1
+  return { idx: idx + 1, ...cur, next, progress: Math.min(1, progress) }
+}
+
 // ---------- seed data ----------
 
 const YOU: Member = { id: 'you', name: 'Rishab', emoji: '🦁', color: '#f59e0b', isYou: true }
@@ -114,8 +173,14 @@ const SEED_HABITS: Habit[] = [
   { id: 'h-wake', title: 'Wake up by 6:00 AM', emoji: '⏰', points: 50, windowStart: '05:30', windowEnd: '06:10', proof: 'photo' },
   { id: 'h-shower', title: 'Cold shower', emoji: '🧊', points: 40, windowStart: '06:00', windowEnd: '07:30', proof: 'check' },
   { id: 'h-meditate', title: 'Meditate 10 min', emoji: '🧘', points: 30, windowStart: '06:00', windowEnd: '08:00', proof: 'check' },
-  { id: 'h-steps', title: '10,000 steps', emoji: '👟', points: 40, proof: 'photo' },
   { id: 'h-sugar', title: 'No added sugar', emoji: '🚫', points: 30, proof: 'check' },
+]
+
+const SEED_TRACKERS: Tracker[] = [
+  { id: 't-steps', title: 'Steps', emoji: '👟', unit: 'steps', kind: 'goal', target: 10000, step: 1000, points: 40, auto: 'Google Fit / Apple Health' },
+  { id: 't-coffee', title: 'Coffee', emoji: '☕', unit: 'cups', kind: 'limit', target: 2, step: 1, points: 0 },
+  { id: 't-beer', title: 'Beers', emoji: '🍺', unit: 'beers', kind: 'limit', target: 1, step: 1, points: 0 },
+  { id: 't-spend', title: 'Impulse spend', emoji: '💳', unit: '₹', kind: 'limit', target: 500, step: 100, points: 0, auto: 'card feed (Plaid / UPI)' },
 ]
 
 // deterministic pseudo-random so the demo looks alive but stable
@@ -163,11 +228,37 @@ function seedCheckIns(): CheckIn[] {
   return out
 }
 
+function seedTrackerLogs() {
+  const out: AppState['trackerLogs'] = []
+  const all = [YOU, ...FRIENDS]
+  for (const m of all) {
+    for (let day = 0; day <= 7; day++) {
+      for (const t of SEED_TRACKERS) {
+        // today: only some morning data so there's something to log live
+        if (day === 0 && m.isYou) continue
+        let h = 0
+        const s = `${m.id}|${t.id}|${day}|v`
+        for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0
+        const r = Math.abs(h)
+        let value: number
+        if (t.kind === 'goal') value = 6000 + (r % 8) * 1000 // 6k–13k steps
+        else if (t.id === 't-spend') value = (r % 9) * 100 // ₹0–800
+        else value = r % 4 // 0–3 cups/beers
+        if (day === 0 && r % 3 === 0) continue
+        out.push({ id: `tl-${m.id}-${t.id}-${day}`, trackerId: t.id, memberId: m.id, dateKey: daysAgoKey(day), value })
+      }
+    }
+  }
+  return out
+}
+
 export function seedState(): AppState {
   return {
     crewName: 'Sunrise Club',
     members: [YOU, ...FRIENDS],
     habits: SEED_HABITS,
+    trackers: SEED_TRACKERS,
+    trackerLogs: seedTrackerLogs(),
     checkIns: seedCheckIns(),
     challenges: [
       {
@@ -213,12 +304,15 @@ export function seedState(): AppState {
 
 // ---------- persistence ----------
 
-const KEY = 'streaksquad-v1'
+const KEY = 'streaksquad-v2'
 
 export function loadState(): AppState {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw) as AppState
+    if (raw) {
+      const parsed = JSON.parse(raw) as AppState
+      if (Array.isArray(parsed.trackers)) return parsed
+    }
   } catch {
     /* corrupted state -> reseed */
   }

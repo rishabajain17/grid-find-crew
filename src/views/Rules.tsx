@@ -1,10 +1,75 @@
 import { useState } from 'react'
-import type { AppState, ProofType } from '../types'
+import type { AppState, ProofType, TrackerKind } from '../types'
 import { fmtTime, uid } from '../store'
 
 interface Props {
   state: AppState
   setState: React.Dispatch<React.SetStateAction<AppState>>
+}
+
+function AddTracker({ state, setState }: Props) {
+  const [open, setOpen] = useState(false)
+  const [title, setTitle] = useState('')
+  const [emoji, setEmoji] = useState('📊')
+  const [unit, setUnit] = useState('times')
+  const [kind, setKind] = useState<TrackerKind>('limit')
+  const [target, setTarget] = useState(2)
+  const [points, setPoints] = useState(30)
+  const you = state.members.find((m) => m.isYou)!
+
+  function add() {
+    if (!title.trim()) return
+    setState((s) => ({
+      ...s,
+      trackers: [
+        ...s.trackers,
+        { id: uid(), title: title.trim(), emoji: emoji || '📊', unit, kind, target, step: 1, points: kind === 'goal' ? points : 0 },
+      ],
+      feed: [
+        { id: uid(), memberId: you.id, when: 'today', text: `added a new tracker: ${emoji} ${title.trim()} (${kind} ${target} ${unit})` },
+        ...s.feed,
+      ],
+    }))
+    setTitle('')
+    setOpen(false)
+  }
+
+  if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}>+ Add tracker</button>
+  return (
+    <div className="card form">
+      <div className="form-row">
+        <label className="grow">Tracker
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Screen time" />
+        </label>
+        <label className="narrow">Emoji
+          <input value={emoji} onChange={(e) => setEmoji(e.target.value)} />
+        </label>
+      </div>
+      <div className="form-row">
+        <label>Type
+          <select value={kind} onChange={(e) => setKind(e.target.value as TrackerKind)}>
+            <option value="limit">Limit (stay under)</option>
+            <option value="goal">Goal (reach it)</option>
+          </select>
+        </label>
+        <label>{kind === 'goal' ? 'Target' : 'Max/day'}
+          <input type="number" value={target} onChange={(e) => setTarget(Number(e.target.value) || 0)} />
+        </label>
+        <label>Unit
+          <input value={unit} onChange={(e) => setUnit(e.target.value)} />
+        </label>
+      </div>
+      {kind === 'goal' && (
+        <label>Game points on goal
+          <input type="number" value={points} onChange={(e) => setPoints(Number(e.target.value) || 0)} />
+        </label>
+      )}
+      <div className="form-row">
+        <button className="btn primary" onClick={add}>Add tracker</button>
+        <button className="btn ghost" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+    </div>
+  )
 }
 
 export default function Rules({ state, setState }: Props) {
@@ -106,6 +171,34 @@ export default function Rules({ state, setState }: Props) {
           <button className="btn ghost danger" onClick={() => removeHabit(h.id)}>Remove</button>
         </div>
       ))}
+
+      <h2 className="section-title">Trackers</h2>
+      <p className="hint">
+        Countable habits. <b>Goals</b> pay game points when you hit the target;
+        <b> limits</b> protect your 🌿 wellness — go over and it drops, publicly.
+        Track anything a number can capture: steps, coffee, beers, screen time,
+        impulse spending (card-feed auto-tracking is on the roadmap).
+      </p>
+      {state.trackers.map((t) => (
+        <div key={t.id} className="card habit">
+          <div className="habit-emoji">{t.emoji}</div>
+          <div className="habit-body">
+            <div className="habit-title">{t.title}</div>
+            <div className="habit-meta">
+              {t.kind === 'goal' ? `goal ≥ ${t.target.toLocaleString()}` : `limit ≤ ${t.target.toLocaleString()}`} {t.unit}
+              {t.kind === 'goal' && ` · +${t.points} pts on goal`}
+              {t.auto && ` · 🔗 ${t.auto}`}
+            </div>
+          </div>
+          <button
+            className="btn ghost danger"
+            onClick={() => setState((s) => ({ ...s, trackers: s.trackers.filter((x) => x.id !== t.id) }))}
+          >
+            Remove
+          </button>
+        </div>
+      ))}
+      <AddTracker state={state} setState={setState} />
 
       <h2 className="section-title">Members</h2>
       <div className="card">

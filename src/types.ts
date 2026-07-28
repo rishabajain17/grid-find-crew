@@ -33,6 +33,31 @@ export interface CheckIn {
   photo?: string
 }
 
+export type TrackerKind = 'goal' | 'limit'
+
+export interface Tracker {
+  id: string
+  title: string
+  emoji: string
+  unit: string
+  kind: TrackerKind
+  /** goal: reach at least this; limit: stay at or under this */
+  target: number
+  step: number
+  /** game points awarded when a goal is reached (0 for limits) */
+  points: number
+  /** future auto-tracking source, e.g. "Google Fit", "Plaid" */
+  auto?: string
+}
+
+export interface TrackerLog {
+  id: string
+  trackerId: string
+  memberId: string
+  dateKey: string
+  value: number
+}
+
 export interface ChallengeEntry {
   memberId: string
   count: number
@@ -61,6 +86,8 @@ export interface AppState {
   crewName: string
   members: Member[]
   habits: Habit[]
+  trackers: Tracker[]
+  trackerLogs: TrackerLog[]
   checkIns: CheckIn[]
   challenges: Challenge[]
   feed: FeedEvent[]

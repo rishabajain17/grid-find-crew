@@ -61,7 +61,7 @@ export default function App() {
 
       <main className="main">
         {tab === 'today' && <Today state={state} setState={setState} />}
-        {tab === 'crew' && <Crew state={state} />}
+        {tab === 'crew' && <Crew state={state} setState={setState} />}
         {tab === 'challenges' && <Challenges state={state} setState={setState} />}
         {tab === 'rules' && <Rules state={state} setState={setState} />}
       </main>

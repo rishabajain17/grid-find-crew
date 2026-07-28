@@ -32,6 +32,24 @@ Habit apps fail because they're solo and guilt-driven. What actually keeps peopl
 | Crew governance | Rule changes are proposals; majority of the crew approves. Keeps one person from rigging the game. |
 | Feed | Every check-in, streak milestone, missed window, and trash-talk comment lands in the crew feed. |
 
+## 3.5 Retention psychology — why people keep opening the app
+
+| Principle | Feature |
+|---|---|
+| **Dual currency (guilt-free competition)** | **Game points** are competitive and stakeable — even a "most beers in 2 weeks" challenge is a valid game. **Wellness 🌿** is a separate, personal score that healthy actions raise and blown limits drain. You can win the game while your wellness tanks — both are visible to the crew. Compete without shame; the mirror still nags. |
+| **Variable reward (dopamine)** | ~15% of check-ins hit a 🎁 mystery 2× bonus. Unpredictable payoffs beat predictable ones for habit formation (the slot-machine effect). |
+| **Identity & progression** | XP levels with titles (Rookie → Early Bird → Grinder → Machine → Unstoppable → Legend). People return to protect who the app says they are. |
+| **Loss aversion** | Streak multipliers (1.5×/2×) mean a miss doesn't just cost today's points — it resets tomorrow's earning rate. Streak insurance (1 freeze/week, P2) prevents rage-quitting after one slip. |
+| **Social obligation** | The 👉 nudge: anyone who hasn't checked in today can be poked by the crew, and the nudge lands in the feed. Mild public pressure from 4 friends beats any push notification. |
+| **Public consequences** | Blowing a limit (3rd coffee, 2nd beer, overspending) posts to the crew feed automatically. The habit contract is with people you know. |
+
+## 3.6 Trackers — countable habits & auto-tracking
+
+Beyond binary check-ins, **trackers** count things: steps, coffee, beers, screen time, impulse spending.
+- **Goals** (≥ target): pay game points once per day when crossed (e.g. 10k steps = +40).
+- **Limits** (≤ target): staying at zero or under protects wellness; every unit over subtracts from it and gets posted to the feed.
+- **Auto-tracking roadmap:** steps via Apple Health / Google Fit; spending via card feeds (Plaid, or UPI transaction SMS parsing in India); screen time via iOS Screen Time / Android Digital Wellbeing APIs. Auto-tracked = unfakeable = the strongest proof tier.
+
 ## 4. Revenue model (in order of likelihood to work)
 
 1. **Freemium subscription (₹/$ per month):** free = 1 crew, 3 habits; Pro = unlimited crews/habits, photo history, advanced stats, custom multipliers.
