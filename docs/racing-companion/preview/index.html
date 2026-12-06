@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitwall Session Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineer's debrief screen, dense and exact
+   IDEA the timing screen + data workbook in a race garage: purple = fastest, overlays against distance
+   PICTURE the stacked overlay (delta, speed, throttle, brake, gear) with a linked cursor, plus the track map coloured by time lost
+   COLOUR carbon header band, white/graphite ground, purple reference lap, ink for your lap, red loss / green gain
+   TYPE Titillium Web for titles and timing figures, Inter for text
+   LAYOUT laptop: figures row, chart left 2/3, map + debrief right; laps table and pipeline below. Phone: stacked in that order */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#14161a,#eef0f3);--mut:light-dark(#5b6270,#9ba2ae);--line:light-dark(#e2e4e8,#272b32);--panel:light-dark(#f5f6f8,#171a1f);--ref:light-dark(#7b2cbf,#b57bff);--cmp:light-dark(#14161a,#f4f5f7);--loss:light-dark(#d62839,#ff5a5f);--gain:light-dark(#0f9d58,#2fd27a);--head:#0d0f12;--trk:light-dark(#b9bec7,#4a505a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+.top{background:var(--head);color:#f4f5f7;padding:18px max(3vw,16px) 16px}
+.top .row{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;max-width:1400px;margin:0 auto}
+h1{font:700 clamp(26px,3.4vw,38px)/1.05 'Titillium Web',Inter,sans-serif;letter-spacing:-.01em;margin:0}
+.sub{color:#aab1bd;margin:4px 0 0;font-size:14px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #3a3f48;background:#1c2026;color:#f4f5f7;font:600 14px Inter,sans-serif;cursor:pointer}
+.btn:hover{background:#262b33}.btn:focus-visible,button:focus-visible,select:focus-visible,tr:focus-visible{outline:2px solid #b57bff;outline-offset:2px}
+.btn.pri{background:#7b2cbf;border-color:#7b2cbf}.btn.pri:hover{background:#8f3fd6}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:1px;background:#262a31;border-top:1px solid #262a31;max-width:1400px;margin:16px auto 0}
+.fg{background:var(--head);padding:10px 14px 4px 0}
+.fg b{display:block;font:700 clamp(22px,2.6vw,30px)/1.1 'Titillium Web',sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fg span{color:#aab1bd;font-size:13px}.fg .pu{color:#c79bff}.fg .rd{color:#ff6b70}
+main{max-width:1400px;margin:0 auto;padding:16px max(3vw,16px) 40px}
+.msg{padding:10px 14px;border-radius:8px;background:color-mix(in srgb,var(--loss) 12%,var(--bg));border:1px solid var(--loss);margin-bottom:12px}
+.msg:empty{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:8px}
+h2{font:700 19px/1.2 'Titillium Web',sans-serif;margin:0}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);align-items:center}
+.sw{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+select{font:500 15px Inter,sans-serif;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.small{font-size:13px;color:var(--mut)}
+.chartcard{display:flex;flex-direction:column}
+.fig{position:relative;flex:1;min-height:440px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
+.mapf{position:relative;height:300px}
+.mapf>canvas{position:absolute;inset:0;width:100%;height:100%}
+.side{display:grid;gap:16px;align-content:start}
+.cr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;width:100%;text-align:left;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;cursor:pointer}
+.cr:hover .tn{color:var(--ref)}
+.tn{font:700 18px/1.2 'Titillium Web',sans-serif;white-space:nowrap}
+.dl{font:700 15px 'Titillium Web',sans-serif;white-space:nowrap}
+.dl.l{color:var(--loss)}.dl.g{color:var(--gain)}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-right:6px}
+.cr p{margin:2px 0 0;grid-column:2;font-size:14px}
+.lower{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--mut);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+tbody tr{cursor:pointer}tbody tr:hover{background:color-mix(in srgb,var(--ref) 7%,transparent)}
+tr.on{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+tr.rf td:first-child{box-shadow:inset 3px 0 var(--ref)}
+.pb{color:var(--ref);font-weight:700}.dim{color:var(--mut)}
+ol.pipe{list-style:none;margin:0;padding:0;display:grid;gap:0}
+ol.pipe li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+ol.pipe i{font-style:normal;font:700 15px 'Titillium Web',sans-serif;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ref);color:#fff}
+ol.pipe b{display:block;font-weight:600}
+ol.pipe span{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;overflow-x:auto}
+.drop{position:fixed;inset:0;background:color-mix(in srgb,#7b2cbf 30%,transparent);display:none;place-items:center;z-index:9;font:700 28px 'Titillium Web',sans-serif;color:#fff}
+.drop.on{display:grid}
+@media(max-width:980px){.grid,.lower{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
+@media(max-width:600px){.fig{min-height:380px;height:440px}th,td{padding:6px 5px;font-size:13px}.fg{padding-right:8px}}
+@media(prefers-reduced-motion:no-preference){.cr,tr{transition:background .15s}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <div>
+      <h1>Session analysis</h1>
+      <p class="sub" id="meta">Loading demo session…</p>
+    </div>
+    <div class="acts">
+      <label class="btn pri" for="file">Load logger export (CSV)</label>
+      <input id="file" type="file" accept=".csv,.txt,.tsv" hidden>
+      <button class="btn" id="demo" type="button">Demo session</button>
+    </div>
+  </div>
+  <div class="figs" id="figs"></div>
+</header>
+<main>
+  <div class="msg" id="msg" role="alert"></div>
+  <div class="grid">
+    <section class="card chartcard">
+      <div class="hd">
+        <h2 id="ctitle">Overlay against distance</h2>
+        <div class="key">
+          <label>Your lap <select id="cmpSel" aria-label="Compared lap"></select></label>
+          <label>Reference <select id="refSel" aria-label="Reference lap"></select></label>
+          <button class="btn" id="reset" type="button" style="background:var(--bg);color:var(--ink);border-color:var(--line)">Reset zoom</button>
+        </div>
+      </div>
+      <div class="key" style="margin-bottom:6px"><span><i class="sw" style="background:var(--cmp)"></i><span id="kc">Lap</span></span><span><i class="sw" style="background:var(--ref)"></i><span id="kr">Reference</span></span><span><i class="sw" style="background:var(--loss)"></i>time lost</span><span><i class="sw" style="background:var(--gain)"></i>time gained</span></div>
+      <div class="fig"><canvas id="chart" aria-label="Telemetry overlay chart"></canvas></div>
+      <p class="small" style="margin:6px 0 0">Drag across the chart to zoom, double-click to reset. The cursor moves the dot on the map.</p>
+    </section>
+    <aside class="side">
+      <section class="card">
+        <div class="hd"><h2>Track map</h2><span class="small">coloured by time lost to the reference</span></div>
+        <div class="mapf"><canvas id="map" aria-label="Track map"></canvas></div>
+      </section>
+      <section class="card">
+        <div class="hd"><h2 id="dtitle">AI coach debrief</h2></div>
+        <p id="dsum" style="margin:0 0 6px"></p>
+        <div id="dlist"></div>
+        <p class="small" style="margin:8px 0 0">Draft from the corner metrics. In the product, an LLM writes the final debrief from these same numbers and links each point to the video.</p>
+      </section>
+    </aside>
+  </div>
+  <div class="lower">
+    <section class="card">
+      <div class="hd"><h2>Laps</h2><span class="small">Tap a lap to compare it. Purple marks the fastest sector.</span></div>
+      <div class="scroll"><table><thead><tr><th>Lap</th><th>Time</th><th>Gap</th><th>S1</th><th>S2</th><th>S3</th><th>Status</th></tr></thead><tbody id="laps"></tbody></table></div>
+    </section>
+    <section class="card">
+      <div class="hd"><h2>From SD card to graph</h2><span class="small">what just ran on this file</span></div>
+      <ol class="pipe" id="pipe"></ol>
+      <details>
+        <summary>What your export needs</summary>
+        <p class="small">Export from WinTAX, MoTeC i2 or Race Studio to CSV (or TSV / semicolon). One row per sample, one column per channel. Needs time and speed. Laps come from a beacon or lap column, otherwise GPS. Throttle, brake, gear and GPS add the other graphs and the map. Your file stays in this browser tab.</p>
+        <pre id="sample">Time,vCar,rThrottle,pBrakeF,NGear,GPS Latitude,GPS Longitude,Beacon
+0.00,182.4,100,0,5,44.000012,11.000210,0
+0.02,182.9,100,0,5,44.000014,11.000256,0</pre>
+        <button class="btn" id="copy" type="button" style="background:var(--bg);color:var(--ink);border-color:var(--line)">Copy header</button>
+      </details>
+    </section>
+  </div>
+</main>
+<div class="drop" id="drop">Drop the logger export to analyse it</div>
+<span id="probe" style="display:none"></span>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=1)=>v==null||!isFinite(v)?'–':v.toFixed(d);
+const lapT=s=>{if(!isFinite(s))return'–';const m=Math.floor(s/60);const r=s-m*60;return m+':'+(r<10?'0':'')+r.toFixed(3)};
+const sgn=(v,d=3)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+
+/* ---------- demo: a small lap simulator that writes a logger-style export ---------- */
+function catmull(p,steps){const o=[],n=p.length;for(let i=0;i<n;i++){const a=p[(i-1+n)%n],b=p[i],c=p[(i+1)%n],d=p[(i+2)%n];for(let k=0;k<steps;k++){const t=k/steps,t2=t*t,t3=t2*t;o.push([0,1].map(j=>0.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t2+(3*b[j]-a[j]-3*c[j]+d[j])*t3)))}}return o}
+function buildTrack(){
+  const pts=[[0,0],[600,0],[700,60],[700,200],[600,260],[450,240],[380,320],[420,450],[560,520],[620,640],[520,720],[300,700],[150,600],[60,450],[-60,380],[-120,250],[-80,100]];
+  const dn=catmull(pts,200);dn.push(dn[0]);const xs=[],ys=[];let acc=0,nx=0;
+  for(let i=1;i<dn.length;i++){const[ax,ay]=dn[i-1],[bx,by]=dn[i];const sg=Math.hypot(bx-ax,by-ay);while(nx<=acc+sg){const f=(nx-acc)/sg;xs.push(ax+(bx-ax)*f);ys.push(ay+(by-ay)*f);nx+=1}acc+=sg}
+  const n=xs.length,k=new Float64Array(n),ks=new Float64Array(n);
+  for(let i=0;i<n;i++){const a=(i-4+n)%n,b=(i+4)%n;let dh=Math.atan2(ys[b]-ys[i],xs[b]-xs[i])-Math.atan2(ys[i]-ys[a],xs[i]-xs[a]);while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;k[i]=Math.abs(dh)/4}
+  for(let i=0;i<n;i++){let s=0;for(let j=-10;j<=10;j++)s+=k[(i+j+n)%n];ks[i]=s/21}
+  return{xs,ys,k:ks,n};
+}
+function simLap(T,f){
+  const n=T.n,vmax=62*f.vm,vc=new Float64Array(n),v=new Float64Array(n);
+  for(let i=0;i<n;i++)vc[i]=Math.min(vmax,Math.sqrt(21*f.grip[i]/Math.max(T.k[i],1e-4)));
+  v[0]=vc[0];
+  for(let p=0;p<2;p++){for(let i=1;i<n;i++){const ax=Math.max(0.3,7.5*(1-(v[i-1]/vmax)**2));v[i]=Math.min(vc[i],Math.sqrt(v[i-1]**2+2*ax))}v[0]=Math.min(vc[0],v[n-1])}
+  for(let p=0;p<2;p++){v[n-1]=Math.min(v[n-1],Math.sqrt(v[0]**2+2*17*f.brake[n-1]));for(let i=n-2;i>=0;i--)v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*17*f.brake[i]))}
+  const t=new Float64Array(n),thr=new Float64Array(n),brk=new Float64Array(n),gr=new Float64Array(n);
+  for(let i=0;i<n;i++){
+    if(i)t[i]=t[i-1]+2/(v[i]+v[i-1]);
+    const a=(v[(i+1)%n]**2-v[i]**2)/2,ax=Math.max(0.3,7.5*(1-(v[i]/vmax)**2));
+    if(a<-1.5){brk[i]=Math.min(105,-a/17*92);thr[i]=0}else{thr[i]=a>0.7*ax?100:Math.max(18,Math.min(100,25+a/ax*75))}
+    const kph=v[i]*3.6;gr[i]=kph<80?2:kph<105?3:kph<130?4:kph<158?5:6;
+  }
+  return{v,t,thr,brk,gr,time:t[n-1]+1/v[n-1]};
+}
+function demoExport(){
+  seed=7;const T=buildTrack(),n=T.n,laps=[];
+  const noise=(amp)=>{const ph=[rnd(),rnd(),rnd(),rnd()].map(x=>x*6.283),m=[3,5,9,13];const o=new Float64Array(n);for(let i=0;i<n;i++){let s=0;for(let j=0;j<4;j++)s+=Math.sin(6.283*m[j]*i/n+ph[j])/4;o[i]=1+amp*s}return o};
+  const plan=[{g:.8,b:.7,vm:.9},...Array.from({length:6},()=>({g:1+(rnd()-.5)*.05,b:1+(rnd()-.5)*.1,vm:1})),{g:.7,b:.6,vm:.75}];
+  for(const p of plan){const grip=noise(.05).map(x=>x*p.g),brake=noise(.16).map(x=>x*p.b);laps.push(simLap(T,{grip,brake,vm:p.vm}))}
+  const TT=[],V=[],TH=[],BR=[],GR=[],X=[],Y=[];let off=0;const starts=[];
+  laps.forEach((L,li)=>{starts.push(off);for(let i=0;i<n;i++){TT.push(off+L.t[i]);V.push(L.v[i]*3.6);TH.push(L.thr[i]);BR.push(L.brk[i]);GR.push(L.gr[i]);X.push(T.xs[i]);Y.push(T.ys[i])}off+=L.time});
+  const hz=100,N=Math.floor(TT[TT.length-1]*hz),cols={Time:new Float64Array(N),vCar:new Float64Array(N),rThrottle:new Float64Array(N),pBrakeF:new Float64Array(N),NGear:new Float64Array(N),'GPS Latitude':new Float64Array(N),'GPS Longitude':new Float64Array(N),Beacon:new Float64Array(N)};
+  const lat0=44,cl=Math.cos(lat0*Math.PI/180);let j=0;
+  for(let i=0;i<N;i++){const t=i/hz;while(j<TT.length-2&&TT[j+1]<t)j++;const f=Math.max(0,Math.min(1,(t-TT[j])/(TT[j+1]-TT[j])));const L=(A)=>A[j]+(A[j+1]-A[j])*f;
+    cols.Time[i]=t;cols.vCar[i]=L(V)+(rnd()-.5)*.6;cols.rThrottle[i]=L(TH);cols.pBrakeF[i]=Math.max(0,L(BR));cols.NGear[i]=GR[f<.5?j:j+1];
+    cols['GPS Latitude'][i]=lat0+L(Y)/111320;cols['GPS Longitude'][i]=11+L(X)/(111320*cl);
+    cols.Beacon[i]=starts.slice(1).some(s=>t>=s&&t<s+0.03)?1:0}
+  return cols;
+}
+
+/* ---------- parsing a real export ---------- */
+const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+const ALIAS={time:['time','times','timestamp','sessiontime','t','timesec','elapsedtime','timems'],speed:['speed','vcar','gpsspeed','groundspeed','vehiclespeed','speedkph','vspeed','corrspeed','wheelspeed','vwheel','speedkmh'],throttle:['throttle','tps','throttlepos','rthrottle','throttleposition','throttlepct','pedal','rpedal','aps'],brake:['brake','brakepress','brakepressfront','pbrakef','brakefront','brakepressure','brakebar','pbrake','brakepos'],gear:['gear','ngear','gearpos','gearposition'],rpm:['rpm','nengine','enginespeed','enginerpm','nmot'],lat:['gpslatitude','latitude','lat','gpslat'],lon:['gpslongitude','longitude','lon','long','gpslon','lng'],beacon:['beacon','lapbeacon','lapmarker','beaconmarker'],lap:['lap','lapnumber','lapno','lapnum'],glat:['glat','gforcelat','lateralacc','acclat','gyacc','ay','lateralg','glateral']};
+const CONTAINS=['speed','throttle','brake','gear','rpm'];
+function parseCSV(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());if(lines.length<10)throw new Error('The file has fewer than 10 rows.');
+  const first=lines.slice(0,60).join('\n');const dl=['\t',';',','].map(d=>[d,(first.match(new RegExp(d==='\t'?'\\t':d,'g'))||[]).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const split=l=>l.split(dl).map(c=>c.trim().replace(/^"|"$/g,''));
+  const num=c=>{if(dl===';')c=c.replace(',','.');return c===''?NaN:Number(c)};
+  const share=cells=>cells.filter(c=>isFinite(num(c))&&c!=='').length/cells.length;
+  let di=-1;for(let i=0;i<Math.min(lines.length,80);i++){const c=split(lines[i]);if(c.length>=2&&share(c)>=0.8){di=i;break}}
+  if(di<0)throw new Error('No numeric data rows found.');
+  const w=split(lines[di]).length;let names=null;
+  for(let i=di-1;i>=0;i--){const c=split(lines[i]);if(c.length===w&&share(c)<0.5){names=c;if(i>=1){const u=split(lines[i-1]);if(u.length===w&&share(u)<0.5&&u.some(x=>/[a-z]{3}/i.test(x))&&!c.some(x=>/[a-z]{4}/i.test(x)))names=u}break}}
+  names=(names||Array.from({length:w},(_,i)=>'col'+(i+1))).map((n,i)=>n||'col'+(i+1));
+  const rows=lines.length-di,cols={};names.forEach(n=>cols[n]=new Float64Array(rows));let k=0;
+  for(let i=di;i<lines.length;i++){const c=split(lines[i]);if(c.length!==w)continue;const v=c.map(num);if(!isFinite(v[0]))continue;names.forEach((n,j)=>cols[n][k]=v[j]);k++}
+  for(const n of names)cols[n]=cols[n].slice(0,k);return cols;
+}
+
+/* ---------- the pipeline: channels → laps → distance → grid → delta → corners ---------- */
+function interp(xs,ys,grid){const o=new Float64Array(grid.length),n=xs.length;let j=0;for(let i=0;i<grid.length;i++){const g=grid[i];while(j<n-2&&xs[j+1]<g)j++;const x0=xs[j],x1=xs[j+1],f=x1>x0?Math.min(1,Math.max(0,(g-x0)/(x1-x0))):0;o[i]=ys[j]+(ys[j+1]-ys[j])*f}return o}
+const median=a=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+function process(cols,label){
+  const names=Object.keys(cols),map={},used=new Set();
+  for(const[k,al]of Object.entries(ALIAS)){let h=names.find(n=>!used.has(n)&&al.includes(norm(n)));if(!h&&CONTAINS.includes(k))h=names.find(n=>!used.has(n)&&!norm(n).includes('lap')&&al.some(a=>a.length>3&&norm(n).includes(a)));if(h){map[k]=h;used.add(h)}}
+  if(!map.time){const c=names[0],a=cols[c];if(a.every((x,i)=>!i||x>=a[i-1]))map.time=c;else throw new Error('No time column found. Columns: '+names.slice(0,12).join(', '))}
+  if(!map.speed)throw new Error('No speed column found. Columns: '+names.slice(0,12).join(', '));
+  const notes=[];let t=cols[map.time];const n=t.length;
+  const dts=[];for(let i=1;i<Math.min(n,500);i++)dts.push(t[i]-t[i-1]);if(median(dts)>=5){t=t.map(x=>x/1000);notes.push('time in ms, converted')}
+  let sp=cols[map.speed];if(Math.max(...sp.slice(0,200000))<90){sp=sp.map(x=>x*3.6);notes.push('speed looked like m/s, converted to km/h')}
+  const ch={speed:sp};for(const k of['throttle','brake','gear','rpm','glat'])if(map[k])ch[k]=cols[map[k]];
+  if(ch.throttle&&Math.max(...ch.throttle.slice(0,200000))<=1.05)ch.throttle=ch.throttle.map(x=>x*100);
+  let starts=[],method='';
+  if(map.lap){const L=cols[map.lap];for(let i=1;i<n;i++)if(L[i]!==L[i-1])starts.push(i);method='lap column “'+map.lap+'”'}
+  else if(map.beacon){const B=cols[map.beacon];for(let i=1;i<n;i++)if(B[i]>0.5&&B[i-1]<=0.5)starts.push(i);method='beacon “'+map.beacon+'”'}
+  if(!starts.length&&map.lat&&map.lon){const la=cols[map.lat],lo=cols[map.lon];let a=Math.floor(n/2);while(a<n-1&&sp[a]<60)a++;const cl=Math.cos(la[a]*Math.PI/180);const D=i=>Math.hypot((la[i]-la[a])*111320,(lo[i]-lo[a])*111320*cl);let last=-1e9;for(let i=1;i<n-1;i++){const d=D(i);if(d<25&&d<=D(i-1)&&d<D(i+1)&&t[i]-last>20){starts.push(i);last=t[i]}}method='GPS line crossing (auto anchor)'}
+  if(!starts.length)method='no lap marker: whole file treated as one lap';
+  const bounds=[0,...starts.filter((s,i)=>!i||t[s]-t[starts[i-1]]>10),n].filter((v,i,a)=>!i||v>a[i-1]);
+  const laps=[];
+  for(let s=0;s<bounds.length-1;s++){const a=bounds[s],b=bounds[s+1];if(b-a<50)continue;const m=b-a,tt=new Float64Array(m),dd=new Float64Array(m);
+    for(let i=1;i<m;i++){tt[i]=t[a+i]-t[a];dd[i]=dd[i-1]+(sp[a+i]+sp[a+i-1])/7.2*(tt[i]-tt[i-1])}
+    laps.push({no:laps.length+1,a,b,t:tt,d:dd,len:dd[m-1],time:(b<n?t[b]:t[b-1])-t[a]})}
+  if(!laps.length)throw new Error('Could not build any laps from this file.');
+  const ml=median(laps.map(l=>l.len));laps.forEach(l=>l.ok=Math.abs(l.len-ml)/ml<0.08);
+  const okl=laps.filter(l=>l.ok);if(!okl.length)throw new Error('No complete laps found.');
+  const best=Math.min(...okl.map(l=>l.time));
+  laps.forEach((l,i)=>{l.valid=l.ok&&l.time<=best*1.07;l.status=l.valid?'':i===0?'Out':i===laps.length-1?'In':l.ok?'Slow':'Part'});
+  const ref=okl.find(l=>l.time===best),L=ref.len,step=Math.max(1,Math.round(L/1500)),N=Math.floor(L/step)+1,grid=new Float64Array(N).map((_,i)=>i*step);
+  const keys=Object.keys(ch);
+  const G=l=>{if(l.g)return l.g;const dn=l.d.map(x=>x*L/l.len),g={t:interp(dn,l.t,grid)};for(const k of keys)g[k]=interp(dn,ch[k].subarray(l.a,l.b),grid);return l.g=g};
+  let pos=null;const rg=G(ref);
+  if(map.lat&&map.lon){const la=cols[map.lat].subarray(ref.a,ref.b),lo=cols[map.lon].subarray(ref.a,ref.b),dn=ref.d.map(x=>x*L/ref.len),gl=interp(dn,la,grid),go=interp(dn,lo,grid),cl=Math.cos(gl[0]*Math.PI/180);pos={x:go.map(v=>(v-go[0])*111320*cl),y:gl.map(v=>(v-gl[0])*111320)}}
+  else if(ch.glat){let h=0,x=0,y=0;const X=new Float64Array(N),Y=new Float64Array(N);for(let i=0;i<N;i++){const v=Math.max(rg.speed[i]/3.6,5);h+=rg.glat[i]*9.81/(v*v)*step;x+=Math.cos(h)*step;y+=Math.sin(h)*step;X[i]=x;Y[i]=y}const ex=X[N-1]-X[0],ey=Y[N-1]-Y[0];pos={x:X.map((v,i)=>v-ex*i/N),y:Y.map((v,i)=>v-ey*i/N)}}
+  const sec=[L/3,2*L/3,L];laps.forEach(l=>{if(!l.valid)return;const g=G(l);let p=0;l.sec=sec.map(d=>{const i=Math.min(N-1,Math.round(d/step)),v=g.t[i]-p;p=g.t[i];return v});l.sec[2]+=l.time-g.t[N-1]});
+  const val=laps.filter(l=>l.valid),ms=Math.round(100/step);let theo=0;for(let i=0;i<N-1;i+=ms){const e=Math.min(N-1,i+ms);theo+=Math.min(...val.map(l=>G(l).t[e]-G(l).t[i]))}theo+=Math.min(...val.map(l=>l.time-G(l).t[N-1]));
+  const bestSec=[0,1,2].map(k=>Math.min(...val.map(l=>l.sec[k])));
+  return{label,map,notes,method,laps,ref,step,N,grid,G,pos,theo,bestSec,keys,rows:n,cols:names.length,L,hz:1/median(dts.map(x=>x>=5?x/1000:x))};
+}
+function corners(R,step){
+  const N=R.speed.length,w=Math.max(1,Math.round(15/step)),s=new Float64Array(N);
+  for(let i=0;i<N;i++){let a=0,c=0;for(let j=Math.max(0,i-w);j<=Math.min(N-1,i+w);j++){a+=R.speed[j];c++}s[i]=a/c}
+  const W=Math.round(60/step),ap=[];
+  for(let i=1;i<N-1;i++){let m=true;for(let j=Math.max(0,i-W);j<=Math.min(N-1,i+W);j++)if(s[j]<s[i]||(s[j]===s[i]&&j<i)){m=false;break}if(m)ap.push(i)}
+  const am=(a,b)=>{let k=a;for(let j=a;j<=b;j++)if(s[j]>s[k])k=j;return k};
+  const out=[];ap.forEach((i,k)=>{const en=am(k?ap[k-1]:0,i),ex=am(i,k<ap.length-1?ap[k+1]:N-1);if(s[en]-s[i]>15&&s[ex]-s[i]>10)out.push({en,apex:i,ex})});
+  return out.map((c,k)=>({...c,no:k+1,apexD:c.apex*step}));
+}
+function metrics(C,R,cs,delta,step){
+  const first=(g,k,a,b,f)=>{if(!g[k])return null;for(let i=a;i<=b;i++)if(f(g[k][i]))return i*step;return null};
+  return cs.map(c=>{
+    const one=g=>{let mn=1e9,mi=c.apex;for(let i=c.en;i<=c.ex;i++)if(g.speed[i]<mn){mn=g.speed[i];mi=i}let co=0;if(g.throttle&&g.brake)for(let i=c.en;i<=c.ex;i++)if(g.throttle[i]<5&&g.brake[i]<3)co+=step/Math.max(g.speed[i]/3.6,1);
+      return{bp:first(g,'brake',c.en,c.apex,v=>v>5),mn,ft:first(g,'throttle',mi,c.ex,v=>v>90),xs:g.speed[Math.min(c.ex,mi+Math.round(150/step))],co}};
+    const a=one(C),r=one(R),lost=delta[c.ex]-delta[c.en],ps=[];
+    if(a.bp!=null&&r.bp!=null){const d=a.bp-r.bp;if(d<-6)ps.push(['Brakes early',`brakes ${fmt(-d,0)} m earlier (${fmt(a.bp,0)} m vs ${fmt(r.bp,0)} m)`]);else if(d>6)ps.push(['Brakes later',`brakes ${fmt(d,0)} m later`])}
+    const dm=a.mn-r.mn;if(dm<-2)ps.push(['Over-slows',`${fmt(-dm,1)} km/h less minimum speed (${fmt(a.mn,0)} vs ${fmt(r.mn,0)})`]);else if(dm>2)ps.push(['More apex speed',`${fmt(dm,1)} km/h more minimum speed`]);
+    if(a.ft!=null&&r.ft!=null&&a.ft-r.ft>8)ps.push(['Late on throttle',`full throttle ${fmt(a.ft-r.ft,0)} m later`]);
+    if(a.xs-r.xs<-2.5)ps.push(['Weak exit',`${fmt(r.xs-a.xs,1)} km/h slower 150 m after the apex`]);
+    if(a.co-r.co>0.08)ps.push(['Coasting',`${fmt(a.co-r.co,2)} s more coasting between brake and throttle`]);
+    return{...c,lost,ps};
+  });
+}
+
+/* ---------- state + rendering ---------- */
+const S={};const C={};
+function colors(){const p=$('#probe');for(const k of['ink','mut','line','ref','cmp','loss','gain','bg','trk','panel']){p.style.color=`var(--${k})`;C[k]=getComputedStyle(p).color}}
+function load(cols,label){
+  try{$('#msg').textContent='';const s=process(cols,label);S.sess=s;S.refNo=s.ref.no;const v=s.laps.filter(l=>l.valid&&l!==s.ref).sort((a,b)=>a.time-b.time);S.cmpNo=(v[Math.floor(v.length/2)]||s.ref).no;select()}
+  catch(e){$('#msg').textContent='Could not read this file: '+e.message}
+}
+function select(){
+  const s=S.sess,R=s.laps.find(l=>l.no===S.refNo),Cl=s.laps.find(l=>l.no===S.cmpNo);
+  S.R=s.G(R);S.Cm=s.G(Cl);S.Rl=R;S.Cl=Cl;S.delta=S.Cm.t.map((v,i)=>v-S.R.t[i]);
+  S.cs=metrics(S.Cm,S.R,corners(S.R,s.step),S.delta,s.step);
+  const k=Math.max(1,Math.round(20/s.step));S.slope=S.delta.map((_,i)=>(S.delta[Math.min(s.N-1,i+k)]-S.delta[Math.max(0,i-k)])/(2*k*s.step)*100);
+  S.z0=0;S.z1=s.L;S.cur=null;S.sel=null;
+  S.panels=[{key:'delta',label:'Time delta s',w:1.1},{key:'speed',label:'Speed km/h',w:1.6},...[['throttle','Throttle %',1],['brake','Brake bar',1],['gear','Gear',.7],['rpm','RPM',.9]].filter(p=>s.keys.includes(p[0])).slice(0,3).map(p=>({key:p[0],label:p[1],w:p[2]}))];
+  renderText();drawAll();
+}
+function renderText(){
+  const s=S.sess,R=S.Rl,Cl=S.Cl,gap=Cl.time-R.time,ls=[...S.cs].sort((a,b)=>b.lost-a.lost);
+  $('#meta').textContent=`${s.label} · ${s.laps.length} laps · lap length ${fmt(s.L/1000,2)} km · ${Math.round(s.hz)} Hz`;
+  const top=ls[0];
+  $('#figs').innerHTML=[[lapT(s.ref.time),`Best lap · L${s.ref.no}`,'pu'],[lapT(s.theo),`Theoretical best · ${sgn(s.theo-s.ref.time)}`,''],[sgn(gap),`L${Cl.no} vs L${R.no}`,gap>0?'rd':''],[top&&top.lost>0?`T${top.no} ${sgn(top.lost,2)}`:'–','Biggest loss','rd']].map(f=>`<div class="fg"><b class="${f[2]}">${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join('');
+  $('#kc').textContent='Lap '+Cl.no;$('#kr').textContent='Lap '+R.no+(R===s.ref?' (best)':'');
+  $('#ctitle').textContent=`L${Cl.no} vs L${R.no} against distance`;
+  const opts=sel=>s.laps.filter(l=>l.valid).map(l=>`<option value="${l.no}" ${l.no===sel?'selected':''}>L${l.no} · ${lapT(l.time)}</option>`).join('');
+  $('#cmpSel').innerHTML=opts(S.cmpNo);$('#refSel').innerHTML=opts(S.refNo);
+  $('#laps').innerHTML=s.laps.map(l=>`<tr tabindex="0" data-no="${l.no}" class="${l.no===S.cmpNo?'on':''} ${l.no===S.refNo?'rf':''}"><td>L${l.no}</td><td class="${l===s.ref?'pb':l.valid?'':'dim'}">${lapT(l.time)}</td><td class="${l.valid?'':'dim'}">${l===s.ref?'–':sgn(l.time-s.ref.time)}</td>${[0,1,2].map(k=>l.sec?`<td class="${Math.abs(l.sec[k]-s.bestSec[k])<1e-6?'pb':''}">${fmt(l.sec[k],3)}</td>`:'<td class="dim">–</td>').join('')}<td class="dim">${esc(l.status)}</td></tr>`).join('');
+  const lost=ls.filter(c=>c.lost>0.005),gain=ls.filter(c=>c.lost<-0.01).reverse();
+  const share=lost.slice(0,2).reduce((a,c)=>a+c.lost,0);
+  $('#dtitle').textContent=`Where L${Cl.no} loses time to L${R.no}`;
+  $('#dsum').textContent=Cl===R?'Pick a different lap to compare.':gap>0?`${sgn(gap)} s over the lap.${lost.length>1&&gap>0.02?` ${Math.round(Math.min(1,share/gap)*100)}% of it is in T${lost[0].no} and T${lost[1].no}.`:''}`:`L${Cl.no} is ${fmt(-gap,3)} s faster than L${R.no}.`;
+  const row=(c,cls)=>`<button class="cr" type="button" data-c="${c.no}"><span class="tn">T${c.no}</span><span><span class="dl ${cls}">${sgn(c.lost,2)} s</span> ${c.ps.slice(0,2).map(p=>`<span class="chip">${esc(p[0])}</span>`).join('')}</span><p>${esc(c.ps.length?c.ps.map(p=>p[1]).join('; ')+'.':'Same inputs as the reference here; the difference is small.')}</p></button>`;
+  $('#dlist').innerHTML=Cl===R?'':lost.slice(0,3).map(c=>row(c,'l')).join('')+(gain[0]?row(gain[0],'g'):'');
+  const m=s.map,mp=Object.entries(m).map(([k,v])=>`${v} → ${k}`).join(', ');
+  $('#pipe').innerHTML=[['Read the file',`${s.rows.toLocaleString()} rows × ${s.cols} columns, about ${Math.round(s.hz)} samples a second`],['Map channels',mp+(s.notes.length?' · '+s.notes.join('; '):'')],['Split into laps',`${s.laps.length} laps from ${s.method}; ${s.laps.filter(l=>l.valid).length} timed laps, others flagged out, in or slow`],['Measure by distance',`speed integrated into metres; every lap rescaled to ${fmt(s.L,0)} m and resampled every ${s.step} m (${s.N.toLocaleString()} points)`],['Overlay, delta, corners',`L${Cl.no} minus L${R.no} at every point gives the delta; ${S.cs.length} corners found from the speed trace`]].map((p,i)=>`<li><i>${i+1}</i><div><b>${esc(p[0])}</b><span>${esc(p[1])}</span></div></li>`).join('');
+}
+function nice(span,px){const raw=span/Math.max(1,px/90);const p=10**Math.floor(Math.log10(raw));for(const m of[1,2,5,10])if(m*p>=raw)return m*p;return 10*p}
+function drawChart(){
+  const cv=$('#chart'),W=cv.clientWidth,H=cv.clientHeight,s=S.sess;if(!W||!s)return;
+  const dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const P=S.panels,ml=W<520?36:48,mr=8,mt=18,mb=20,gap=10,tot=P.reduce((a,p)=>a+p.w,0),avail=H-mt-mb-gap*(P.length-1);
+  const st=s.step,i0=Math.max(0,Math.floor(S.z0/st)),i1=Math.min(s.N-1,Math.ceil(S.z1/st)),X=d=>ml+(d-S.z0)/(S.z1-S.z0)*(W-ml-mr);
+  S.geo={ml,mr,W};g.font='12px Inter,system-ui,sans-serif';g.textBaseline='alphabetic';
+  let y=mt;P.forEach(p=>{p.y=y;p.h=avail*p.w/tot;y+=p.h+gap});
+  g.strokeStyle=C.line;g.setLineDash([3,4]);g.fillStyle=C.mut;g.textAlign='center';
+  let lx=-99;for(const c of S.cs){const x=X(c.apexD);if(x<ml||x>W-mr)continue;g.beginPath();g.moveTo(x,mt);g.lineTo(x,H-mb);g.stroke();if(x-lx>22){g.fillText('T'+c.no,x,12);lx=x}}
+  g.setLineDash([]);
+  const cur=S.cur;
+  for(const p of P){
+    const isD=p.key==='delta',A=isD?S.delta:S.Cm[p.key],B=isD?null:S.R[p.key];let lo=1e9,hi=-1e9;
+    for(let i=i0;i<=i1;i++){lo=Math.min(lo,A[i],B?B[i]:A[i]);hi=Math.max(hi,A[i],B?B[i]:A[i])}
+    if(isD){const m=Math.max(Math.abs(lo),Math.abs(hi),0.02)*1.1;lo=-m;hi=m}else if(p.key==='throttle'){lo=0;hi=100}else{lo=Math.min(0,lo);hi=hi*1.06+(p.key==='gear'?0.5:0)}
+    const top=p.y+16,Y=v=>top+(p.h-16)*(1-(v-lo)/(hi-lo||1));
+    g.strokeStyle=C.line;g.lineWidth=1;g.beginPath();g.moveTo(ml,p.y+p.h);g.lineTo(W-mr,p.y+p.h);g.stroke();
+    const line=(arr,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.beginPath();for(let i=i0;i<=i1;i++){const x=X(i*st),yy=Y(arr[i]);i===i0?g.moveTo(x,yy):g.lineTo(x,yy)}g.stroke()};
+    if(isD){const z=Y(0);g.strokeStyle=C.line;g.beginPath();g.moveTo(ml,z);g.lineTo(W-mr,z);g.stroke();
+      for(const[c,a,b]of[[C.loss,top-2,z],[C.gain,z,p.y+p.h]]){g.save();g.beginPath();g.rect(ml,a,W-ml-mr,b-a);g.clip();g.globalAlpha=.22;g.fillStyle=c;g.beginPath();g.moveTo(X(i0*st),z);for(let i=i0;i<=i1;i++)g.lineTo(X(i*st),Y(A[i]));g.lineTo(X(i1*st),z);g.closePath();g.fill();g.restore()}
+      line(A,C.ink,1.5)}else{line(B,C.ref,1.7);line(A,C.cmp,1.3)}
+    g.textAlign='left';g.fillStyle=C.mut;g.fillText(p.label,ml,p.y+11);
+    g.textAlign='right';g.fillText(isD?'+'+hi.toFixed(2):Math.round(hi).toString(),ml-4,top+10);if(isD)g.fillText('−'+hi.toFixed(2),ml-4,p.y+p.h);
+    if(cur!=null){const d=p.key==='brake'?1:0;let x=W-mr;g.textAlign='right';
+      if(isD){g.fillStyle=A[cur]>0?C.loss:C.gain;g.fillText(sgn(A[cur],3)+' s',x,p.y+11)}else{const t1=A[cur].toFixed(d),t2=B[cur].toFixed(d);g.fillStyle=C.cmp;g.fillText(t1,x,p.y+11);x-=g.measureText(t1).width+10;g.fillStyle=C.ref;g.fillText(t2,x,p.y+11)}}
+  }
+  const tk=nice(S.z1-S.z0,W-ml-mr);g.fillStyle=C.mut;g.textAlign='center';
+  for(let d=Math.ceil(S.z0/tk)*tk;d<=S.z1;d+=tk){const x=X(d);if(x>ml+14&&x<W-mr-14)g.fillText(d>=1000&&tk>=100?(d/1000).toFixed(tk>=1000?0:1)+' km':d+' m',x,H-5)}
+  if(cur!=null){const x=X(cur*st);g.strokeStyle=C.ink;g.lineWidth=1;g.beginPath();g.moveTo(x,mt);g.lineTo(x,H-mb);g.stroke();g.fillStyle=C.ink;g.textAlign=x>W-80?'right':'left';g.fillText(Math.round(cur*st)+' m',x+(x>W-80?-4:4),H-mb-4)}
+  if(S.sel){g.globalAlpha=.14;g.fillStyle=C.ref;g.fillRect(Math.min(S.sel[0],S.sel[1]),mt,Math.abs(S.sel[1]-S.sel[0]),H-mt-mb);g.globalAlpha=1}
+}
+function drawMap(){
+  const cv=$('#map'),W=cv.clientWidth,H=cv.clientHeight,s=S.sess;if(!W||!s)return;
+  const dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  if(!s.pos){g.fillStyle=C.mut;g.font='14px Inter,sans-serif';g.textAlign='center';g.fillText('No GPS or lateral-g channel, so no map.',W/2,H/2);S.mp=null;return}
+  const{x,y}=s.pos,N=x.length;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<N;i++){a=Math.min(a,x[i]);b=Math.max(b,x[i]);c=Math.min(c,y[i]);d=Math.max(d,y[i])}
+  const pad=26,k=Math.min((W-2*pad)/(b-a||1),(H-2*pad)/(d-c||1)),ox=(W-(b-a)*k)/2,oy=(H-(d-c)*k)/2,P=i=>[ox+(x[i]-a)*k,H-oy-(y[i]-c)*k];
+  S.mp=P;const lw=W<400?4:6;g.lineCap='round';g.lineJoin='round';
+  g.strokeStyle=C.line;g.lineWidth=lw+4;g.beginPath();for(let i=0;i<N;i++){const[p,q]=P(i);i?g.lineTo(p,q):g.moveTo(p,q)}g.stroke();
+  const col=i=>S.slope[i]>0.02?C.loss:S.slope[i]<-0.02?C.gain:C.trk;g.lineWidth=lw;
+  for(let i=1;i<N;){const cl=col(i);g.strokeStyle=cl;g.beginPath();g.moveTo(...P(i-1));while(i<N&&col(i)===cl){g.lineTo(...P(i));i++}g.stroke()}
+  const cx=ox+(b-a)*k/2,cy=H-oy-(d-c)*k/2;g.font='600 13px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  for(const cn of S.cs){const[p,q]=P(cn.apex);const dx=p-cx,dy=q-cy,m=Math.hypot(dx,dy)||1;const tx=p+dx/m*16,ty=q+dy/m*16;g.lineWidth=4;g.strokeStyle=C.panel;g.strokeText('T'+cn.no,tx,ty);g.fillStyle=C.ink;g.fillText('T'+cn.no,tx,ty)}
+  const[s0,s1]=P(0),[n0,n1]=P(Math.min(5,N-1)),an=Math.atan2(n1-s1,n0-s0);g.strokeStyle=C.ink;g.lineWidth=3;g.beginPath();g.moveTo(s0-Math.sin(an)*9,s1+Math.cos(an)*9);g.lineTo(s0+Math.sin(an)*9,s1-Math.cos(an)*9);g.stroke();
+  if(S.cur!=null){const[p,q]=P(Math.min(S.cur,N-1));g.fillStyle=C.cmp;g.strokeStyle=C.bg;g.lineWidth=2;g.beginPath();g.arc(p,q,6,0,7);g.fill();g.stroke()}
+}
+let raf=0;const drawAll=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{drawChart();drawMap()})};
+
+/* ---------- events ---------- */
+const chart=$('#chart');let down=null;
+const toD=e=>{const r=chart.getBoundingClientRect(),gm=S.geo;if(!gm)return null;const f=Math.max(0,Math.min(1,(e.clientX-r.left-gm.ml)/(gm.W-gm.ml-gm.mr)));return S.z0+f*(S.z1-S.z0)};
+chart.addEventListener('pointermove',e=>{if(!S.sess)return;const d=toD(e);S.cur=Math.round(d/S.sess.step);if(down!=null){S.sel=[down,e.clientX-chart.getBoundingClientRect().left]}drawAll()});
+chart.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){down=e.clientX-chart.getBoundingClientRect().left;S.dd=toD(e)}});
+window.addEventListener('pointerup',e=>{if(down==null)return;const x=e.clientX-chart.getBoundingClientRect().left;if(Math.abs(x-down)>8&&S.dd!=null){const d=toD(e),a=Math.min(S.dd,d),b=Math.max(S.dd,d);if(b-a>20){S.z0=a;S.z1=b}}down=null;S.sel=null;drawAll()});
+chart.addEventListener('pointerleave',()=>{if(down==null){S.cur=null;drawAll()}});
+chart.addEventListener('dblclick',()=>{S.z0=0;S.z1=S.sess.L;drawAll()});
+$('#map').addEventListener('pointermove',e=>{if(!S.mp)return;const r=e.target.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let bi=0,bd=1e9;for(let i=0;i<S.sess.N;i+=2){const[p,q]=S.mp(i),d=(p-mx)**2+(q-my)**2;if(d<bd){bd=d;bi=i}}if(bd<900){S.cur=bi;drawAll()}});
+$('#reset').addEventListener('click',()=>{S.z0=0;S.z1=S.sess.L;drawAll()});
+$('#dlist').addEventListener('click',e=>{const b=e.target.closest('.cr');if(!b)return;const c=S.cs.find(c=>c.no===+b.dataset.c),st=S.sess.step;S.z0=Math.max(0,c.en*st-60);S.z1=Math.min(S.sess.L,c.ex*st+40);S.cur=c.apex;drawAll();$('#chart').scrollIntoView({block:'nearest',behavior:'smooth'})});
+const pick=no=>{if(!S.sess.laps.find(l=>l.no===no&&l.valid))return;S.cmpNo=no;select()};
+$('#laps').addEventListener('click',e=>{const r=e.target.closest('tr');if(r)pick(+r.dataset.no)});
+$('#laps').addEventListener('keydown',e=>{const r=e.target.closest('tr');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+r.dataset.no)}});
+$('#cmpSel').addEventListener('change',e=>{S.cmpNo=+e.target.value;select()});
+$('#refSel').addEventListener('change',e=>{S.refNo=+e.target.value;select()});
+const readFile=f=>{if(!f)return;$('#meta').textContent='Reading '+f.name+'…';const r=new FileReader();r.onload=()=>{try{load(parseCSV(r.result),f.name)}catch(e){$('#msg').textContent='Could not read this file: '+e.message}};r.readAsText(f)};
+$('#file').addEventListener('change',e=>readFile(e.target.files[0]));
+$('#demo').addEventListener('click',()=>load(demoExport(),'Demo session (simulated F4-class car, 100 Hz export)'));
+let dc=0;window.addEventListener('dragenter',e=>{e.preventDefault();dc++;$('#drop').classList.add('on')});
+window.addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('#drop').classList.remove('on')}});
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>{e.preventDefault();dc=0;$('#drop').classList.remove('on');readFile(e.dataTransfer.files[0])});
+$('#copy').addEventListener('click',()=>{navigator.clipboard.writeText($('#sample').textContent.split('\n')[0]).then(()=>{$('#copy').textContent='Copied'},()=>{$('#copy').textContent='Select and copy the first line'})});
+const ro=new ResizeObserver(drawAll);ro.observe($('#chart'));ro.observe($('#map'));
+const recolor=()=>{colors();drawAll()};matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolor);
+const mo=new MutationObserver(recolor);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+colors();load(demoExport(),'Demo session (simulated F4-class car, 100 Hz export)');
+}
+</script>
+</body>
+</html>
